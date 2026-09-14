@@ -882,7 +882,7 @@ export default function LoanDetailScreen() {
 
         <BottomSheetModal visible={editSheetVisible} onClose={() => setEditSheetVisible(false)} maxHeightPct={90}>
           <ScrollView showsVerticalScrollIndicator={false}>
-            <ThemedText variant="h3" color={colors.goldDeep} style={{ marginBottom: 4 }}>
+            <ThemedText variant="h3" color={colors.brandDeep} style={{ marginBottom: 4 }}>
               Edit Loan — {l.loanNumber}
             </ThemedText>
             <ThemedText variant="small" color={colors.muted} style={{ marginBottom: 14 }}>

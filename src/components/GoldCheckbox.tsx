@@ -52,8 +52,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   boxChecked: {
-    borderColor: colors.goldDeep,
-    backgroundColor: colors.goldDeep,
+    borderColor: colors.brandDeep,
+    backgroundColor: colors.brandDeep,
   },
   boxDisabled: { opacity: 0.5 },
 });

@@ -159,14 +159,13 @@ export async function printStatement(l: Loan) {
 // Malayalam pledge letter (a short promissory-pledge letter + built-in
 // release acknowledgment), not the old formal "MEMORANDUM OF AGREEMENT...
 // BETWEEN" numbered-clause deed this used to be. English only here (this
-// app has no bond-language picker — the Malayalam version lives in the
+// app has no bond-language picker — the Gujarati version lives in the
 // web/backend print flows only). Same establishment identity as backend/
-// internal/loan/indemnitybond.go's lenderName/lenderAddressShort/
-// lenderKMLRegNo — MLL No. 32080354468, registered as "Chittilapilly
-// Thommana Financiers and Investments".
-const LENDER_NAME = "Chittilapilly Thommana Financiers and Investments";
-const LENDER_ADDRESS_SHORT = "XXI/118-BLOCK JUNCTION, VELLANGALLUR, 680662";
-const LENDER_KML_REG_NO = "32080354468";
+// internal/loan/indemnitybond.go's lenderName/lenderAddress/lenderRegNo,
+// which these must be kept in step with.
+const LENDER_NAME = "Rinkesh Lalitbhai Soni";
+const LENDER_ADDRESS_SHORT = "Main Bazar, Khattalwada, Tal. Umargam, Dist. Valsad, Gujarat 396120";
+const LENDER_KML_REG_NO = "GMLVAL2627000029";
 const MONTHS_ABBR = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 function fmtINR(n?: number) {

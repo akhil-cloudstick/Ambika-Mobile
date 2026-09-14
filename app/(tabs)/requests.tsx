@@ -216,7 +216,7 @@ export default function RequestsScreen() {
       >
         {selected ? (
           <ScrollView showsVerticalScrollIndicator={false}>
-            <ThemedText variant="h3" color={colors.goldDeep} style={{ marginBottom: 4 }}>
+            <ThemedText variant="h3" color={colors.brandDeep} style={{ marginBottom: 4 }}>
               {selected.type === "Extension" ? "Review Extension" : "Review Release"} — {selected.loan?.loanNumber ?? `#${selected.loanId}`}
             </ThemedText>
             <ThemedText variant="small" color={colors.muted} style={{ marginBottom: 14 }}>

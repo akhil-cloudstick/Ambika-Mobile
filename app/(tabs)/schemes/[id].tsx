@@ -267,7 +267,7 @@ export default function SchemeDetailScreen() {
           </ThemedText>
           {loans.length > 0 ? (
             <Pressable onPress={toggleSelectAll} hitSlop={6}>
-              <ThemedText variant="label" color={colors.goldDeep}>
+              <ThemedText variant="label" color={colors.brandDeep}>
                 {allLoanIdsSelected ? "Clear all" : "Select all"}
               </ThemedText>
             </Pressable>

@@ -1,19 +1,24 @@
-// Ported from frontend/app/app/app.css ":root" — the CloudHouse Finance
+// Ported from frontend/app/app/app.css ":root" — the Ambika Gold Finance
 // admin theme. Keep these values in sync with that file; do not invent new
 // colors in screens/components, import from here instead.
 //
 // The key names below are the ROLE each colour plays, not its hue, so a
 // re-theme stays a values-only change: `brand` is the primary (buttons,
-// links, active state) and carries the magenta at the heart of the CloudHouse
-// cloud; `nav`/`nav2` are the violet dark grounds; `accent` is the orange the
-// logo's gradient lands on and is deliberately rationed.
+// links, active state); `nav`/`nav2` are the dark grounds; `accent` is
+// rationed deliberately.
+//
+// The brand ramp mirrors the web app's six derived steps for seed #c9971c.
+// `brand` is darker than that raw gold on purpose — it is text and button
+// fill and must clear 4.5:1; the undarkened gold lives on brandMid/
+// brandLight, which are fills rather than text. Unlike the web app this
+// file is static: the mobile client has no per-tenant branding fetch.
 export const colors = {
-  brandDeep: "#8a0f5c",
-  brand: "#c0177a",
-  brandMid: "#d91786",
-  brandLight: "#f2a3d0",
-  brandPale: "#fce4f1",
-  brandFaint: "#fdf4f9",
+  brandDeep: "#5d4300",
+  brand: "#846100",
+  brandMid: "#9c7300",
+  brandLight: "#c8aa6e",
+  brandPale: "#f6efe4",
+  brandFaint: "#fcf9f4",
 
   nav: "#2b1a5e",
   nav2: "#45248f",

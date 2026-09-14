@@ -179,7 +179,7 @@ export function ReleaseReviewPanel({
           <ThemedText variant="small" color={colors.muted}>
             Final Settlement
           </ThemedText>
-          <ThemedText variant="body" color={colors.goldDeep}>
+          <ThemedText variant="body" color={colors.brandDeep}>
             {fmt(settlementTarget)}
           </ThemedText>
         </View>

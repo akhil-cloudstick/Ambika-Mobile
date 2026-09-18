@@ -40,7 +40,7 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-// 3 columns + 5 detail-only fields (Code/Branch/DOB/Address/PAN) = 8 total
+// 3 columns + 4 detail-only fields (Code/Branch/Address/PAN) = 7 total
 // — "large", so this collapses to 3 columns: Name/Phone/KYC (Code moves
 // into the expand strip, alongside the rest).
 const CUSTOMER_COLUMNS: TableColumn<Customer>[] = [
@@ -48,13 +48,12 @@ const CUSTOMER_COLUMNS: TableColumn<Customer>[] = [
   { key: "phone", label: "Phone", render: (c) => c.phone },
   { key: "kyc", label: "KYC", render: (c) => <StatusPill status={c.kycStatus} /> },
 ];
-const CUSTOMER_VISIBLE_COUNT = defaultVisibleCount(CUSTOMER_COLUMNS.length + 5);
+const CUSTOMER_VISIBLE_COUNT = defaultVisibleCount(CUSTOMER_COLUMNS.length + 4);
 
 function customerExtraFields(c: Customer) {
   return [
     { label: "Code", value: c.code },
     { label: "Branch", value: c.branch?.name || "—" },
-    { label: "DOB", value: c.dob ? new Date(c.dob).toLocaleDateString("en-IN") : "—" },
     { label: "Address", value: c.address || "—" },
     { label: "PAN", value: c.pan || "—" },
   ];

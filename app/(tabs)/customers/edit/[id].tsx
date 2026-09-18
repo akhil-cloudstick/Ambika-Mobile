@@ -34,7 +34,6 @@ export default function EditCustomerScreen() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [dob, setDob] = useState("");
   const [address, setAddress] = useState("");
   const [pan, setPan] = useState("");
   const [aadhaar, setAadhaar] = useState("");
@@ -53,7 +52,6 @@ export default function EditCustomerScreen() {
     if (!data) return;
     setName(data.name || "");
     setPhone(data.phone || "");
-    setDob(data.dob ? data.dob.slice(0, 10) : "");
     setAddress(data.address || "");
     setPan(data.pan || "");
     setNomineeName(data.nomineeName || "");
@@ -70,7 +68,6 @@ export default function EditCustomerScreen() {
       updateCustomer(customerId, {
         name: name.trim(),
         phone: phone.trim(),
-        dob: dob.trim() || undefined,
         address: address.trim() || undefined,
         branchId: data!.branchId,
         pan: pan.trim().toUpperCase() || undefined,
@@ -118,13 +115,6 @@ export default function EditCustomerScreen() {
               value={phone}
               onChangeText={(t) => setPhone(t.replace(/\D/g, ""))}
               placeholder="10-digit mobile"
-            />
-            <GoldDatePicker
-              label="Date of Birth"
-              value={dob}
-              onChange={setDob}
-              placeholder="Select date of birth…"
-              max={new Date().toISOString().slice(0, 10)}
             />
             <GoldTextInput label="Address" value={address} onChangeText={setAddress} placeholder="House / street, town, district" />
             <GoldTextInput label="PAN Number" value={pan} onChangeText={setPan} placeholder="ABCDE1234F" autoCapitalize="characters" />

@@ -7,7 +7,6 @@ export type Customer = {
   code: string;
   name: string;
   phone: string;
-  dob: string;
   address: string;
   branchId: number;
   branch?: { id: number; name: string };

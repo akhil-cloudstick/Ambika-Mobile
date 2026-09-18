@@ -59,7 +59,7 @@ export function listCustomerAuctionHistoryPage(customerId: number, limit: number
 }
 
 // Mirrors backend/internal/customer/handler.go's customerRequest body shape
-// exactly (name/phone required; dob/address optional; branchId required).
+// exactly (name/phone required; address optional; branchId required).
 //
 // The document fields carry "/uploads/..." URLs, not file bytes: the mobile
 // register screen uploads each pick immediately via src/api/uploads.ts and
@@ -68,7 +68,6 @@ export function listCustomerAuctionHistoryPage(customerId: number, limit: number
 export function createCustomer(input: {
   name: string;
   phone: string;
-  dob?: string;
   address?: string;
   branchId: number;
   pan?: string;
@@ -96,7 +95,6 @@ export function updateCustomer(
   input: {
     name: string;
     phone: string;
-    dob?: string;
     address?: string;
     branchId: number;
     pan?: string;

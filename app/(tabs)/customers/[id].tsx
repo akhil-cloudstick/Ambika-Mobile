@@ -296,11 +296,6 @@ export default function CustomerDetailScreen() {
                 <ThemedText variant="body" style={{ marginTop: 8 }}>
                   {data.code} · {data.phone}
                 </ThemedText>
-                {data.dob ? (
-                  <ThemedText variant="small" style={{ marginTop: 4 }} color={colors.muted}>
-                    DOB {new Date(data.dob).toLocaleDateString("en-IN")}
-                  </ThemedText>
-                ) : null}
                 <ThemedText variant="body" style={{ marginTop: 4 }} color={colors.muted}>
                   {data.address}
                 </ThemedText>

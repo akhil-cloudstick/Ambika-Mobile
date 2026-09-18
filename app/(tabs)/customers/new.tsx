@@ -15,7 +15,7 @@ import { useAuth } from "../../../src/auth/AuthContext";
 import { ApiError } from "../../../src/api/client";
 
 // Mirrors frontend/components/modals/RegisterCustomerModal.tsx's full field
-// set: name/phone/dob/branch/address/PAN/Aadhaar/nominee AND the four
+// set: name/phone/branch/address/PAN/Aadhaar/nominee AND the four
 // document uploads (photo/identity-proof/address-proof/kyc-document). Those
 // used to be omitted here for want of a picker; they're collected now via
 // DocumentField, which uploads each pick straight away and hands this screen
@@ -28,7 +28,6 @@ export default function NewCustomerScreen() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [dob, setDob] = useState("");
   const [address, setAddress] = useState("");
   const [pan, setPan] = useState("");
   const [aadhaar, setAadhaar] = useState("");
@@ -46,7 +45,6 @@ export default function NewCustomerScreen() {
       createCustomer({
         name: name.trim(),
         phone: phone.trim(),
-        dob: dob.trim() || undefined,
         address: address.trim() || undefined,
         branchId: employee!.branchId,
         pan: pan.trim().toUpperCase() || undefined,
@@ -92,17 +90,6 @@ export default function NewCustomerScreen() {
             value={phone}
             onChangeText={(t) => setPhone(t.replace(/\D/g, ""))}
             placeholder="10-digit mobile"
-          />
-          {/* `max` = today: a customer can't be born in the future, and it
-              also makes the calendar open on the current month rather than
-              somewhere unreachable. Tap the month/year title to jump years —
-              a DOB is otherwise a very long way back one month at a time. */}
-          <GoldDatePicker
-            label="Date of Birth"
-            value={dob}
-            onChange={setDob}
-            placeholder="Select date of birth…"
-            max={new Date().toISOString().slice(0, 10)}
           />
           <GoldTextInput label="Address" value={address} onChangeText={setAddress} placeholder="House / street, town, district" />
           <GoldTextInput label="PAN Number" value={pan} onChangeText={setPan} placeholder="ABCDE1234F" autoCapitalize="characters" />

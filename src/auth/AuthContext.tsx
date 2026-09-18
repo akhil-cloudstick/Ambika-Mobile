@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { Employee } from "../types/employee";
 import * as authApi from "../api/auth";
 import { saveToken, getToken, clearToken } from "./tokenStorage";
-import { normalizeBusinessCode, saveBusinessCode } from "./businessCode";
+import { getBusinessCode, normalizeBusinessCode, saveBusinessCode } from "./businessCode";
 import { ApiError } from "../api/client";
 import { fetchMyPermissions, type PermissionMap } from "../api/permissions";
 
@@ -74,7 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(
     async (identifier: string, password: string, businessCode = "") => {
-      const code = normalizeBusinessCode(businessCode);
+      // The login screen hides the business-code field and fills its state
+      // from getBusinessCode() in an effect, so an early submit can still
+      // arrive here with "". Fall back to the same source (remembered code,
+      // then EXPO_PUBLIC_BUSINESS_CODE) rather than letting the request go
+      // out without a code and fail on a multi-tenant backend.
+      const code = normalizeBusinessCode(businessCode) || (await getBusinessCode());
       const { token, employee: emp } = await authApi.login(identifier, password, code);
       // Remembered only after login actually worked, so a mistyped code is
       // never persisted and offered back on the next sign-in.

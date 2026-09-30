@@ -17,16 +17,6 @@ import * as SecureStore from "expo-secure-store";
  */
 const BUSINESS_CODE_KEY = "cloudhousestaff_business_code";
 
-/* The business code this build defaults to, from EXPO_PUBLIC_BUSINESS_CODE in
- * .env.local. The login screen hides the "Business code" field (see the
- * comment in app/(auth)/login.tsx) because this deployment serves one
- * business — but the backend only resolves the tenant by itself while it is
- * the ONLY one (auth.Service.resolveTenant), and this database now has
- * several. So staff type just username + password and the code comes from
- * here. Read at module load: EXPO_PUBLIC_* is inlined into the bundle at
- * build time, so changing it needs `expo start --clear`, not a reload. */
-const ENV_BUSINESS_CODE = normalizeBusinessCode(process.env.EXPO_PUBLIC_BUSINESS_CODE ?? "");
-
 /* Same rule as the web app's slug (frontend/common/services/tenantSession.ts)
  * and the customer app's lender code (customer-mobile/src/auth/businessCode.ts):
  * lowercase alphanumerics and dashes. Validated so a stray value is never
@@ -47,15 +37,35 @@ export async function saveBusinessCode(code: string): Promise<void> {
   await SecureStore.setItemAsync(BUSINESS_CODE_KEY, normalized);
 }
 
-/* A code stored by an earlier successful sign-in wins over the env default, so
- * a device that has actually authenticated somewhere keeps working even if the
- * build's default later changes. ENV_BUSINESS_CODE is the fallback for a fresh
- * install — the case that was failing with "please use your organisation's
- * sign-in link, or enter your business code". */
-export async function getBusinessCode(): Promise<string> {
+/* The login screen hides the business code field, so the business this build
+ * belongs to comes from EXPO_PUBLIC_DEFAULT_BUSINESS_CODE in .env.local or
+ * eas.json. When it is set it is AUTHORITATIVE: it wins over whatever code
+ * this device remembered from an earlier sign-in, otherwise a device that
+ * once signed in to another business would stay stuck on it (and on its
+ * branding) forever, with no visible field to change it. The remembered code
+ * is only used when no code is configured.
+ *
+ * EXPO_PUBLIC_BUSINESS_CODE is the older name this build's .env.local still
+ * uses — accepted as a fallback so existing setups keep signing in. Read at
+ * module load: EXPO_PUBLIC_* is inlined into the bundle at build time, so
+ * changing either needs `expo start --clear`, not a reload. */
+const DEFAULT_BUSINESS_CODE = normalizeBusinessCode(
+  process.env.EXPO_PUBLIC_DEFAULT_BUSINESS_CODE || process.env.EXPO_PUBLIC_BUSINESS_CODE || ""
+);
+
+/** The build's configured business code, or "" when none is configured. */
+export function configuredBusinessCode(): string {
+  return isValidBusinessCode(DEFAULT_BUSINESS_CODE) ? DEFAULT_BUSINESS_CODE : "";
+}
+
+/** The code remembered from this device's last successful sign-in, if any. */
+export async function getStoredBusinessCode(): Promise<string> {
   const stored = await SecureStore.getItemAsync(BUSINESS_CODE_KEY);
-  if (stored && isValidBusinessCode(stored)) return stored;
-  return isValidBusinessCode(ENV_BUSINESS_CODE) ? ENV_BUSINESS_CODE : "";
+  return stored && isValidBusinessCode(stored) ? stored : "";
+}
+
+export async function getBusinessCode(): Promise<string> {
+  return configuredBusinessCode() || (await getStoredBusinessCode());
 }
 
 export async function clearBusinessCode(): Promise<void> {

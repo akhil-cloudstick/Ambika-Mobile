@@ -1,17 +1,17 @@
-// Ported from frontend/app/app/app.css ":root" — the Ambika Gold Finance
-// admin theme. Keep these values in sync with that file; do not invent new
-// colors in screens/components, import from here instead.
+// Staff app palette. Layout/structure follows the prototype redesign
+// (ui-demos/staff-app-prototype.html), but the VALUES are the Ambika Gold
+// Finance theme — ported from frontend/app/app/app.css ":root". Keep them in
+// sync with that file; do not invent colours in screens/components, import
+// from here instead.
 //
-// The key names below are the ROLE each colour plays, not its hue, so a
-// re-theme stays a values-only change: `brand` is the primary (buttons,
-// links, active state); `nav`/`nav2` are the dark grounds; `accent` is
-// rationed deliberately.
+// Key names are the ROLE each colour plays, not its hue, so a re-theme stays
+// a values-only change: `brand` is the primary (buttons, links, active
+// state); `nav`/`nav2` are the dark grounds; `accent` is rationed.
 //
 // The brand ramp mirrors the web app's six derived steps for seed #c9971c.
 // `brand` is darker than that raw gold on purpose — it is text and button
 // fill and must clear 4.5:1; the undarkened gold lives on brandMid/
-// brandLight, which are fills rather than text. Unlike the web app this
-// file is static: the mobile client has no per-tenant branding fetch.
+// brandLight, which are fills rather than text.
 export const colors = {
   brandDeep: "#5d4300",
   brand: "#846100",
@@ -40,30 +40,33 @@ export const colors = {
   redBg: "#fcebe9",
   amber: "#b57a0a",
   amberBg: "#fdf3dc",
+  blue: "#1d6fd8",
+  blueBg: "#e6f0fd",
   // Teal rather than blue, so an "informational" tone cannot be mistaken for
   // a brand tone at a glance.
   info: "#0e7490",
   infoBg: "#e0f2f7",
-} as const;
+};
 
-// "brand"/"info" replace the old "gold"/"blue" tones — they name the role, so
-// they survive a re-theme. Matches the .chip.* classes in the web app and the
-// STATUS_COLOR map in frontend/common/utils/format.ts; keep all three in step.
+export type Colors = { [K in keyof typeof colors]: string };
+
 export type StatusTone = "green" | "red" | "amber" | "info" | "brand" | "muted";
 
-export function statusColors(tone: StatusTone): { fg: string; bg: string } {
+// Maps onto the prototype's four chip styles: .status-active (green),
+// .status-overdue (red), .status-due (amber), .status-closed (faint/muted).
+export function statusColors(tone: StatusTone, c: Colors = colors): { fg: string; bg: string } {
   switch (tone) {
     case "green":
-      return { fg: colors.green, bg: colors.greenBg };
+      return { fg: c.green, bg: c.greenBg };
     case "red":
-      return { fg: colors.red, bg: colors.redBg };
+      return { fg: c.red, bg: c.redBg };
     case "amber":
-      return { fg: colors.amber, bg: colors.amberBg };
+      return { fg: c.amber, bg: c.amberBg };
     case "info":
-      return { fg: colors.info, bg: colors.infoBg };
+      return { fg: c.blue, bg: c.blueBg };
     case "brand":
-      return { fg: colors.brand, bg: colors.brandPale };
+      return { fg: c.brandDeep, bg: c.brandPale };
     default:
-      return { fg: colors.muted, bg: colors.brandFaint };
+      return { fg: c.muted, bg: c.brandFaint };
   }
 }

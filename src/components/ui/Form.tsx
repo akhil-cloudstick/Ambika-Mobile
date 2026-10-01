@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { C, GOLD_BTN_TEXT, GoldGradient, Spinner, Txt } from "./base";
+import { C, GOLD_BTN_BORDER, GOLD_BTN_FILL, GOLD_BTN_TEXT, Spinner, Txt } from "./base";
 import { PIcon } from "./PIcon";
 import { Sheet } from "./Sheet";
 import { Popover, useAnchor, type Anchor } from "./Popover";
@@ -489,7 +489,7 @@ export function PrimaryButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const primary = variant === "primary";
-  // Primary = the web's .btn: dark text on the gold gradient.
+  // Primary = the web's .btn: dark text on solid gold.
   const fg = primary ? GOLD_BTN_TEXT : variant === "danger" ? "#fff" : variant === "reject" ? C.red : C.brandDeep;
   return (
     <Pressable
@@ -505,7 +505,6 @@ export function PrimaryButton({
         style,
       ]}
     >
-      {primary && <GoldGradient />}
       {loading ? <Spinner color={fg} size={20} /> : <Txt style={[s.btnTxt, primary && s.btnTxtGold, { color: fg }]}>{label}</Txt>}
     </Pressable>
   );
@@ -771,7 +770,7 @@ const s = StyleSheet.create({
   btnReject: { backgroundColor: C.card, borderWidth: 1, borderColor: C.redBg },
   btnTxt: { fontWeight: "700", fontSize: 14.5 },
   // Web .btn: #a97f10 border, uppercase Jost semibold with wide tracking.
-  btnGold: { borderWidth: 1, borderColor: "#a97f10", overflow: "hidden", backgroundColor: C.brandMid },
+  btnGold: { borderWidth: 1, borderColor: GOLD_BTN_BORDER, backgroundColor: GOLD_BTN_FILL },
   btnTxtGold: { fontWeight: "600", fontSize: 13.5, letterSpacing: 1.6, textTransform: "uppercase" },
   btnRow2: { flexDirection: "row", gap: 10 },
 

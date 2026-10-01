@@ -16,28 +16,14 @@ export function Txt({ style, ...rest }: TextProps) {
   return <Text allowFontScaling={false} {...rest} style={[styles.txt, style, { fontFamily: family }]} />;
 }
 
-/* The web app's .btn fill (product/styles/app.css): a vertical gold gradient
- * #f0d382 → --gold-mid → #bd8f16 behind dark #2b2001 text. Drawn with SVG
- * (already a dependency, see base.tsx's Fade) and clipped by the button's
- * own border radius — give the button overflow:"hidden". Shared by
+/* The web app's .btn colours (product/styles/app.css): a solid gold fill
+ * (--gold-mid) with a #a97f10 border behind dark #2b2001 text. Solid rather
+ * than the web's gradient: an SVG gradient layer did not always fill the
+ * pressable's full height on device, leaving a two-tone band. Shared by
  * Form.tsx's PrimaryButton, AuthKit's AuthButton and GoldButton. */
 export const GOLD_BTN_TEXT = "#2b2001";
-let goldGradId = 0;
-export function GoldGradient() {
-  const id = React.useMemo(() => `goldbtn${++goldGradId}`, []);
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#f0d382" />
-          <Stop offset="0.45" stopColor={C.brandMid} />
-          <Stop offset="1" stopColor="#bd8f16" />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
+export const GOLD_BTN_FILL = C.brandMid;
+export const GOLD_BTN_BORDER = "#a97f10";
 
 let fadeId = 0;
 

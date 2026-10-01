@@ -38,6 +38,7 @@ import { listPackets } from "../../api/packets";
 import { printReleaseAgreementPdf, printPartialReleaseReceiptPdf, RELEASE_AGREEMENT_LANGS, DOC_LANG_LABELS, type DocLang } from "../../utils/loanPrint";
 import { LoanRequest, Loan } from "../../types/loan";
 import { ApiError } from "../../api/client";
+import { useTheme } from "../../theme/ThemeProvider";
 
 
 // Mirrors backend partialReleaseDrift: what the remaining collateral can't
@@ -55,6 +56,10 @@ function partialReleaseDrift(outstanding: number, remainingGoldValue: number, lt
  * #release-review-modal body. Used by the loan detail screen's release sheet
  * and the Requests list sheet — props API unchanged. */
 export function ReleaseReviewPanel({ request, loan, onSaved, onError }: { request: LoanRequest; loan: Loan; onSaved: () => void; onError: (message: string) => void }) {
+  // Only the document languages this business may issue (narrowed by the
+  // backend to its policy) — a GML business never gets Malayalam.
+  const { hasLanguage } = useTheme();
+  const releaseLangs = RELEASE_AGREEMENT_LANGS.filter(hasLanguage);
   const pathname = usePathname();
   // The Bank Pledge action this would link to is already on this very
   // screen when the panel is embedded in the loan detail page — so that
@@ -232,7 +237,7 @@ export function ReleaseReviewPanel({ request, loan, onSaved, onError }: { reques
               onPress={() => downloadReleaseAgreement("partial")}
             />
           ) : (
-            RELEASE_AGREEMENT_LANGS.map((lang, i) => (
+            releaseLangs.map((lang, i) => (
               <SheetListItem
                 key={lang}
                 first={i === 0}

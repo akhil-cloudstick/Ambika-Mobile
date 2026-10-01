@@ -30,9 +30,12 @@ type CachedProfile = {
   kmlRegNo: string;
   addressLine: string;
   modules: string[];
+  // Document languages the business may issue, already narrowed by the
+  // backend to its document policy (GML: en+gu, KML: en+ml).
+  languages: string[];
 };
 
-const EMPTY_PROFILE: CachedProfile = { name: "", legalName: "", kmlRegNo: "", addressLine: "", modules: [] };
+const EMPTY_PROFILE: CachedProfile = { name: "", legalName: "", kmlRegNo: "", addressLine: "", modules: [], languages: ["en"] };
 
 function parseProfile(raw: string | null): CachedProfile {
   if (!raw) return EMPTY_PROFILE;
@@ -84,6 +87,9 @@ type ThemeState = {
   // not-yet-loaded is false. Mirrors the web BrandingProvider's hasModule;
   // it only decides what is drawn, the backend enforces it per request.
   hasModule: (key: string) => boolean;
+  // Whether the business may issue a document in this language. English is
+  // always available. Mirrors the web BrandingProvider's hasLanguage.
+  hasLanguage: (code: string) => boolean;
   // True once the cached (or default) brand has been applied — the root
   // layout keeps the splash up until then so the default colour never
   // flashes before the business's own.
@@ -100,12 +106,13 @@ const ThemeContext = createContext<ThemeState>({
   logoUrl: null,
   businessName: BRAND.name,
   hasModule: () => false,
+  hasLanguage: (code: string) => code === "en",
   ready: false,
   refreshBranding: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // The staff app uses the fixed maroon palette from the prototype redesign
+  // The staff app uses the fixed Ambika palette (same values as the web)
   // (see colors.ts) — the business's brand colour is still fetched for print
   // templates (setPrintProfile) but never re-tints the UI.
   const colors: Colors = defaultColors;
@@ -113,6 +120,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [businessName, setBusinessName] = useState<string>(BRAND.name);
   // Comma-joined so an unchanged refresh doesn't hand consumers a new array.
   const [modulesKey, setModulesKey] = useState("");
+  const [languagesKey, setLanguagesKey] = useState("en");
   const [ready, setReady] = useState(false);
   // Guards against an in-flight fetch for an old business code overwriting
   // the theme after a newer refreshBranding() call already started.
@@ -130,6 +138,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const applyProfile = useCallback((p: CachedProfile, brandColor: string) => {
     setBusinessName(p.name || BRAND.name);
     setModulesKey(p.modules.join(","));
+    setLanguagesKey((p.languages?.length ? p.languages : ["en"]).join(","));
     setPrintProfile({
       name: p.name,
       legalName: p.legalName,
@@ -182,6 +191,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             kmlRegNo: branding.kmlRegNo,
             addressLine: branding.addressLine,
             modules: branding.modules,
+            languages: branding.languages?.length ? branding.languages : ["en"],
           }
         : { ...cached, name: branding.name, legalName: branding.legalName };
       applyProfile(profile, branding.brandColor || "");
@@ -229,10 +239,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   const hasModule = useCallback((key: string) => modulesKey.split(",").includes(key), [modulesKey]);
+  const hasLanguage = useCallback((code: string) => code === "en" || languagesKey.split(",").includes(code), [languagesKey]);
 
   const value = useMemo(
-    () => ({ colors, typeScale, logoUrl, businessName, hasModule, ready, refreshBranding: load }),
-    [colors, logoUrl, businessName, hasModule, ready, load]
+    () => ({ colors, typeScale, logoUrl, businessName, hasModule, hasLanguage, ready, refreshBranding: load }),
+    [colors, logoUrl, businessName, hasModule, hasLanguage, ready, load]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

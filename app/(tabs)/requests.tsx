@@ -34,6 +34,7 @@ import { ExtensionReviewPanel } from "../../src/components/loanRequests/Extensio
 import { ReleaseReviewPanel } from "../../src/components/loanRequests/ReleaseReviewPanel";
 import { WaiverReviewPanel } from "../../src/components/loanRequests/WaiverReviewPanel";
 import { useAuth } from "../../src/auth/AuthContext";
+import { useTheme } from "../../src/theme/ThemeProvider";
 
 // Requests (loan extensions, gold release, waivers / adjustments) — prototype #header-requests +
 // #page-requests + #request-filter-modal. Every request across every loan,
@@ -47,6 +48,10 @@ type ReqType = (typeof TYPES)[number];
 type Filters = { status?: string; type?: string };
 
 export default function RequestsScreen() {
+  // Only the document languages this business may issue (narrowed by the
+  // backend to its policy) — a GML business never gets Malayalam.
+  const { hasLanguage } = useTheme();
+  const releaseLangs = RELEASE_AGREEMENT_LANGS.filter(hasLanguage);
   const router = useRouter();
   const qc = useQueryClient();
   const { can } = useAuth();
@@ -172,7 +177,7 @@ export default function RequestsScreen() {
               : approvedRelease
                 ? [
                     { k: "Type", v: r.isPartial ? "Partial release" : "Full release" },
-                    { k: "Document", v: r.isPartial ? "Receipt (EN)" : RELEASE_AGREEMENT_LANGS.map((l) => l.toUpperCase()).join(" / ") },
+                    { k: "Document", v: r.isPartial ? "Receipt (EN)" : releaseLangs.map((l) => l.toUpperCase()).join(" / ") },
                   ]
                 : [
                     { k: "Type", v: r.isPartial ? "Partial release" : "Full release" },
@@ -223,7 +228,7 @@ export default function RequestsScreen() {
 
       <Sheet visible={!!downloadFor} onClose={() => setDownloadFor(null)} title="Release Agreement" maxHeightPct={50}>
         {downloadFor
-          ? RELEASE_AGREEMENT_LANGS.map((lang, i) => (
+          ? releaseLangs.map((lang, i) => (
               <SheetListItem
                 key={lang}
                 first={i === 0}

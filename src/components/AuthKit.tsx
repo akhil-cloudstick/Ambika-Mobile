@@ -24,7 +24,7 @@ import { ThemedText } from "./ThemedText";
 import { Icon } from "./Icon";
 import { HEADER_LOGO } from "../config/brand";
 import { doneBarFor } from "./ui/KeyboardDone";
-import { GOLD_BTN_TEXT, GoldGradient } from "./ui/base";
+import { GOLD_BTN_BORDER, GOLD_BTN_FILL, GOLD_BTN_TEXT } from "./ui/base";
 
 // Shared building blocks for the (auth) screens — login, forgot password and
 // reset password all use the same angled brand panel, inputs and button so
@@ -343,7 +343,7 @@ export function OtpInput({ value, onChange, length = 6 }: { value: string; onCha
 
 type ButtonProps = { title: string; onPress: () => void; disabled?: boolean; loading?: boolean };
 
-// The web app's gold .btn: gradient fill, gold border, dark text.
+// The web app's gold .btn: solid gold fill, gold border, dark text.
 export function AuthButton({ title, onPress, disabled, loading }: ButtonProps) {
   const { colors } = useTheme();
   const off = disabled || loading;
@@ -359,7 +359,6 @@ export function AuthButton({ title, onPress, disabled, loading }: ButtonProps) {
           pressed && !off && { transform: [{ scale: 0.98 }] },
         ]}
       >
-        <GoldGradient />
         {loading ? (
           <ActivityIndicator color={GOLD_BTN_TEXT} />
         ) : (
@@ -436,18 +435,21 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
   heroTopCompact: { marginBottom: 0, gap: 12 },
   compactTitle: { flex: 1 },
-  // No white backing tile any more — the logo (HEADER_LOGO, cut out on a
-  // transparent background) sits straight on the hero gradient, matching
-  // every page header (Shell.tsx's flatLogo/aId).
+  // The Ambika seal (HEADER_LOGO) is square artwork on white, so it sits in
+  // a rounded white tile on the hero gradient — large enough for its
+  // "AMBIKA GOLD FINANCE" lettering to read.
   logoTile: {
-    width: 60,
-    height: 60,
+    width: 96,
+    height: 96,
+    borderRadius: 18,
+    overflow: "hidden",
+    backgroundColor: "#ffffff",
     alignItems: "center",
     justifyContent: "center",
   },
-  logo: { width: 56, height: 56 },
-  logoTileCompact: { width: 44, height: 44 },
-  logoCompact: { width: 40, height: 40 },
+  logo: { width: 96, height: 96 },
+  logoTileCompact: { width: 48, height: 48, borderRadius: 10 },
+  logoCompact: { width: 48, height: 48 },
   backBtn: {
     width: 44,
     height: 44,
@@ -508,7 +510,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
   },
-  buttonGold: { borderWidth: 1, borderColor: "#a97f10" },
+  buttonGold: { borderWidth: 1, borderColor: GOLD_BTN_BORDER, backgroundColor: GOLD_BTN_FILL },
   buttonLabel: { fontSize: 15, fontWeight: "600", letterSpacing: 1.6, textTransform: "uppercase" },
 
   errorBox: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 14, padding: 14, marginBottom: 18 },

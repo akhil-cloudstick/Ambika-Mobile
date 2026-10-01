@@ -1,5 +1,5 @@
 
-/* CloudHouse Finance — single source of truth for every brand string and
+/* Ambika Gold Finance — single source of truth for every brand string and
  * logo asset in this app.
  *
  * Mirrors frontend/common/config/brand.ts. The two are separate files because
@@ -10,17 +10,16 @@
 
 export const BRAND = {
   /** Display name for chrome and drawer footers. */
-  name: "CloudHouse Finance",
+  name: "Ambika Gold Finance",
   /** Compact form for tight spots — tab titles, headers, splash. */
-  shortName: "CloudHouse",
+  shortName: "Ambika",
   /** Full legal name — print headers, copyright, payment sheets. */
-  legalName: "CloudHouse Finance",
+  legalName: "Ambika Gold Finance",
   descriptor: "Gold Loans & Finance",
-  /* Kerala Money Lenders registration — required on customer documents.
-   * DEMO VALUES: replace both with CloudHouse's real registration before
-   * anything printed here is handed to a customer. */
-  kmlReg: "KL/CHGF/2026/00184",
-  kmlRegLabel: "KML Reg. No: KL/CHGF/2026/00184",
+  /* Gujarat money-lender registration — same values as the web BRAND
+   * (frontend/product/config/brand.ts) and the backend pledge agreement. */
+  kmlReg: "GMLVAL2627000029",
+  kmlRegLabel: "Reg. No: GMLVAL2627000029",
   phones: ["+91 9000012345", "+91 9000067890"],
 } as const;
 
@@ -104,7 +103,7 @@ export function printColors(): PrintColors {
 
 /** The CloudHouse mark, bundled with the app — used on the login screen and
  * in every page header regardless of any tenant logo uploaded on the web. */
-export const APP_LOGO = require("../../assets/cloudhouse.png");
+export const APP_LOGO = require("../../assets/ambika.png");
 /** The same mark cut out on a transparent background (no white square),
  * for the page headers where it sits straight on the hero gradient. */
-export const HEADER_LOGO = require("../../assets/header-logo.png");
+export const HEADER_LOGO = require("../../assets/ambika.png");

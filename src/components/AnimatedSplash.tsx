@@ -8,7 +8,7 @@ import { fonts } from "../theme/typography";
 // "Hero Gradient" splash — the animated hand-off from the native splash.
 //
 // The native splash (app.json: expo-splash-screen) is the logo tile
-// (assets/splash-tile.png, 96 wide) centred on solid nav2. This
+// (assets/ambika.png, 160 wide) centred on solid nav2. This
 // starts in exactly that state, so there's no jump when the native one
 // hides, then:
 //   1. the hero gradient (nav → nav2 → brand, as on every page header)
@@ -22,8 +22,8 @@ import { fonts } from "../theme/typography";
 // All on the native driver, except the name's letter-spacing (layout), which
 // is approximated with a native scaleX instead.
 
-const TILE = 96; // matches app.json expo-splash-screen imageWidth
-const SPLASH_TILE = require("../../assets/splash-tile.png");
+const TILE = 160; // matches app.json expo-splash-screen imageWidth
+const SPLASH_TILE = require("../../assets/ambika.png");
 
 export function AnimatedSplash({ onReady, onDone }: { onReady: () => void; onDone: () => void }) {
   const [grad] = useState(() => new Animated.Value(0));
@@ -101,7 +101,7 @@ export function AnimatedSplash({ onReady, onDone }: { onReady: () => void; onDon
               { transform: [{ scale: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.08, 1] }) }] },
             ]}
           >
-            <Image source={SPLASH_TILE} style={{ width: TILE, height: TILE }} resizeMode="contain" />
+            <Image source={SPLASH_TILE} style={{ width: TILE, height: TILE, borderRadius: 24 }} resizeMode="contain" />
           </Animated.View>
         </View>
 

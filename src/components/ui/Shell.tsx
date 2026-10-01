@@ -175,7 +175,7 @@ export function HeroHeader({
       <HeroBackground />
       <View style={s.aTopRow}>
         <Pressable style={s.aId} onPress={onAvatar} hitSlop={4}>
-          <Image source={HEADER_LOGO} style={s.flatLogo} resizeMode="contain" accessibilityLabel="CloudHouse" />
+          <Image source={HEADER_LOGO} style={s.flatLogo} resizeMode="contain" accessibilityLabel="Ambika Gold Finance" />
           <View>
             <Txt style={s.aName}>{name}</Txt>
             {branch ? <Txt style={s.aBranch}>{branch}</Txt> : null}
@@ -878,7 +878,8 @@ const s = StyleSheet.create({
   flatHeader: { paddingHorizontal: 18, paddingBottom: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: "hidden", backgroundColor: C.nav },
   flatTopRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   backBtn: { width: 34, height: 34, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
-  flatLogo: { width: 38, height: 38 },
+  // Square Ambika seal on white — rounded so it reads as a tile on the dark header.
+  flatLogo: { width: 38, height: 38, borderRadius: 8, backgroundColor: "#ffffff" },
   flatTitleBlock: { flex: 1, minWidth: 0 },
   flatTitle: { fontSize: 16, fontWeight: "700", lineHeight: 19, color: "#fff" },
   flatSub: { fontSize: 11.5, color: "rgba(255,255,255,0.72)", marginTop: 1 },

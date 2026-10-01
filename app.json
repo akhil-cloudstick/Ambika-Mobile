@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "CloudHouse Staff",
+    "name": "Ambika Staff",
     "slug": "ambikagold",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/cloudhouse.png",
+    "icon": "./assets/ambika.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -17,13 +17,12 @@
       "package": "com.cloudhouse.app",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
-        "foregroundImage": "./assets/cloudhouse-foreground.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/ambika-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/ambika-favicon.png"
     },
     "scheme": "cloudhouse",
     "plugins": [
@@ -33,8 +32,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-tile.png",
-          "imageWidth": 96,
+          "image": "./assets/ambika.png",
+          "imageWidth": 160,
           "resizeMode": "contain",
           "backgroundColor": "#262118"
         }
@@ -51,15 +50,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "CloudHouse Finance needs access to your photos to attach customer KYC documents.",
-          "cameraPermission": "CloudHouse Finance needs the camera to photograph customer KYC documents."
+          "photosPermission": "Ambika Gold Finance needs access to your photos to attach customer KYC documents.",
+          "cameraPermission": "Ambika Gold Finance needs the camera to photograph customer KYC documents."
         }
       ],
       "expo-document-picker",
       [
         "expo-camera",
         {
-          "cameraPermission": "CloudHouse Finance needs the camera to scan packet label QR codes."
+          "cameraPermission": "Ambika Gold Finance needs the camera to scan packet label QR codes."
         }
       ],
       "expo-asset"

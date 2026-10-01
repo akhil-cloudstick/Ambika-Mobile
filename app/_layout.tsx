@@ -161,7 +161,7 @@ export default function RootLayout() {
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
   useEffect(() => {
-    Asset.loadAsync([require("../assets/cloudhouse.png"), require("../assets/header-logo.png")])
+    Asset.loadAsync([require("../assets/ambika.png")])
       .catch(() => {})
       .finally(() => setAssetsLoaded(true));
   }, []);

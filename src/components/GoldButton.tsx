@@ -4,7 +4,7 @@ import type { Colors } from "../theme/colors";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import { ThemedText } from "./ThemedText";
 import { Icon } from "./Icon";
-import { GOLD_BTN_TEXT, GoldGradient } from "./ui/base";
+import { GOLD_BTN_BORDER, GOLD_BTN_FILL, GOLD_BTN_TEXT } from "./ui/base";
 
 type Props = {
   title: string;
@@ -33,7 +33,6 @@ export function GoldButton({ title, onPress, disabled, loading, variant = "prima
         style,
       ]}
     >
-      {isPrimary && <GoldGradient />}
       {loading ? (
         <ActivityIndicator color={isPrimary ? GOLD_BTN_TEXT : colors.brandDeep} />
       ) : (
@@ -60,12 +59,11 @@ const makeStyles = (c: Colors) => StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  // The web app's gold .btn: gradient (GoldGradient), gold border, dark text.
+  // The web app's gold .btn: solid gold fill, gold border, dark text.
   primary: {
-    backgroundColor: c.brandMid,
+    backgroundColor: GOLD_BTN_FILL,
     borderWidth: 1,
-    borderColor: "#a97f10",
-    overflow: "hidden",
+    borderColor: GOLD_BTN_BORDER,
     // A soft gold-tinted lift under the primary button only — the outline
     // variant stays flat, matching the approved modern/minimal mockups.
     ...Platform.select({

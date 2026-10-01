@@ -14,6 +14,7 @@ import {
 } from "../../../utils/loanPrint";
 import type { Loan } from "../../../types/loan";
 import { ErrorText, apiErr, invalidateLoan } from "./common";
+import { useTheme } from "../../../theme/ThemeProvider";
 
 const BOND_LANGS = ["en", "ml", "gu"] as const;
 const BOND_LANG_NAMES: Record<BondLang, string> = { en: "English", ml: "Malayalam", gu: "Gujarati" };
@@ -30,6 +31,11 @@ function esignStatusText(l: Loan) {
  * print flow (statement, pledge /
  * release agreements) and the Aadhaar eSign of the indemnity bond. */
 export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: Loan; visible: boolean; onClose: () => void; onOpen: () => void }) {
+  // Only the document languages this business may issue (narrowed by the
+  // backend to its policy) — a GML business never gets Malayalam.
+  const { hasLanguage } = useTheme();
+  const pledgeLangs = PLEDGE_AGREEMENT_LANGS.filter(hasLanguage);
+  const releaseLangs = RELEASE_AGREEMENT_LANGS.filter(hasLanguage);
   const qc = useQueryClient();
   const isFinished = l.status === "Closed" || l.status === "Rejected";
   const [busy, setBusy] = useState<string | null>(null);
@@ -170,10 +176,10 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
             { k: "eSign status", v: status.text, color: status.color },
           ]}
         />
-        {PLEDGE_AGREEMENT_LANGS.map((lang: DocLang) => (
+        {pledgeLangs.map((lang: DocLang) => (
           <PrimaryButton
             key={lang}
-            label={PLEDGE_AGREEMENT_LANGS.length > 1 ? `Download PDF — ${DOC_LANG_LABELS[lang]}` : "Download PDF"}
+            label={pledgeLangs.length > 1 ? `Download PDF — ${DOC_LANG_LABELS[lang]}` : "Download PDF"}
             variant={lang === "en" ? "primary" : "outline"}
             style={{ marginBottom: 10 }}
             loading={busy === `pledge-${lang}`}
@@ -195,7 +201,7 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
         <SectionTitle flush style={{ marginTop: 8 }}>
           Gold handed back to the customer
         </SectionTitle>
-        {RELEASE_AGREEMENT_LANGS.map((lang: DocLang) => (
+        {releaseLangs.map((lang: DocLang) => (
           <PrimaryButton
             key={lang}
             label={`Download PDF — ${DOC_LANG_LABELS[lang]}`}

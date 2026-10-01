@@ -24,6 +24,7 @@ import { ThemedText } from "./ThemedText";
 import { Icon } from "./Icon";
 import { HEADER_LOGO } from "../config/brand";
 import { doneBarFor } from "./ui/KeyboardDone";
+import { GOLD_BTN_TEXT, GoldGradient } from "./ui/base";
 
 // Shared building blocks for the (auth) screens — login, forgot password and
 // reset password all use the same angled brand panel, inputs and button so
@@ -342,7 +343,7 @@ export function OtpInput({ value, onChange, length = 6 }: { value: string; onCha
 
 type ButtonProps = { title: string; onPress: () => void; disabled?: boolean; loading?: boolean };
 
-// Single solid-color button.
+// The web app's gold .btn: gradient fill, gold border, dark text.
 export function AuthButton({ title, onPress, disabled, loading }: ButtonProps) {
   const { colors } = useTheme();
   const off = disabled || loading;
@@ -353,19 +354,20 @@ export function AuthButton({ title, onPress, disabled, loading }: ButtonProps) {
         disabled={off}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.brand },
+          styles.buttonGold,
           disabled && { opacity: 0.45 },
           pressed && !off && { transform: [{ scale: 0.98 }] },
         ]}
       >
+        <GoldGradient />
         {loading ? (
-          <ActivityIndicator color="#ffffff" />
+          <ActivityIndicator color={GOLD_BTN_TEXT} />
         ) : (
           <>
-            <ThemedText variant="body" color="#ffffff" style={styles.buttonLabel}>
+            <ThemedText variant="body" color={GOLD_BTN_TEXT} style={styles.buttonLabel}>
               {title}
             </ThemedText>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={GOLD_BTN_TEXT} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M5 12h14M13 6l6 6-6 6" />
             </Svg>
           </>
@@ -506,7 +508,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
   },
-  buttonLabel: { fontSize: 17, fontWeight: "700", letterSpacing: 0.2 },
+  buttonGold: { borderWidth: 1, borderColor: "#a97f10" },
+  buttonLabel: { fontSize: 15, fontWeight: "600", letterSpacing: 1.6, textTransform: "uppercase" },
 
   errorBox: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 14, padding: 14, marginBottom: 18 },
   errorText: { flex: 1, fontSize: 14, lineHeight: 20 },

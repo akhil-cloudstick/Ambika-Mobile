@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import { Montserrat_700Bold } from "@expo-google-fonts/montserrat";
 import { NunitoSans_800ExtraBold } from "@expo-google-fonts/nunito-sans";
+import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, Jost_700Bold } from "@expo-google-fonts/jost";
+import { BodoniModa_600SemiBold, BodoniModa_700Bold } from "@expo-google-fonts/bodoni-moda";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
@@ -143,6 +145,12 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Montserrat_700Bold,
     NunitoSans_800ExtraBold,
+    Jost_400Regular,
+    Jost_500Medium,
+    Jost_600SemiBold,
+    Jost_700Bold,
+    BodoniModa_600SemiBold,
+    BodoniModa_700Bold,
   });
   // The login screen's logo <Image> was popping in a frame after its
   // surrounding card/inputs — fonts were the only thing gating the splash

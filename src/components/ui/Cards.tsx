@@ -241,7 +241,7 @@ export function Sparkline({ data, height = 60 }: { data: number[]; height?: numb
     <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {path ? (
         <Svg width={w} height={height}>
-          <Path d={path.area} fill="#6e142322" />
+          <Path d={path.area} fill="#c9971c22" />
           <Path d={path.line} stroke={C.brandDeep} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
           <Circle cx={path.last[0]} cy={path.last[1]} r={3.5} fill={C.brandDeep} />
         </Svg>

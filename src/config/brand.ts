@@ -1,4 +1,3 @@
-import { deriveBrandRampHex, DEFAULT_BRAND_COLOR } from "../theme/brandRamp";
 
 /* CloudHouse Finance — single source of truth for every brand string and
  * logo asset in this app.
@@ -30,18 +29,16 @@ export const BRAND_PHONES = BRAND.phones.join("  |  ");
 
 /* Printed documents are rendered as standalone HTML by expo-print, where the
  * app's theme object does not exist — so those templates need literal hex.
- * This is the static platform default; templates must call printColors()
- * below instead, or a business with its own colour gets CloudHouse's
- * printouts. Keep in sync with src/theme/colors.ts and the web PRINT_COLORS. */
+ * EXACTLY the web app's PRINT_COLORS (frontend/product/config/brand.ts), so a
+ * slip printed from mobile matches one printed from the web. */
 export const PRINT_COLORS = {
-  ...(() => {
-    const ramp = deriveBrandRampHex(DEFAULT_BRAND_COLOR);
-    return { brand: ramp.brand, brandDeep: ramp.brandDeep, tint: ramp.brandFaint };
-  })(),
-  accent: "#ef7f28",
-  ink: "#16233d",
-  muted: "#64748b",
-  line: "#e9e4f2",
+  brand: "#c9971c", // --gold
+  brandDeep: "#9a6f0f", // --gold-deep
+  tint: "#faf6ec", // --ivory
+  accent: "#d4af37", // --gold-mid
+  ink: "#3a3325", // --ink
+  muted: "#8a7d5a", // --muted
+  line: "#e8dcba", // --line
 };
 
 export type PrintColors = typeof PRINT_COLORS;
@@ -99,10 +96,10 @@ export function printBrand(): PrintBrand {
   };
 }
 
+/* Fixed Ambika palette, like the web: a business's stored brand colour does
+ * not re-tint printouts. */
 export function printColors(): PrintColors {
-  if (!printProfile?.brandColor) return PRINT_COLORS;
-  const ramp = deriveBrandRampHex(printProfile.brandColor);
-  return { ...PRINT_COLORS, brand: ramp.brand, brandDeep: ramp.brandDeep, tint: ramp.brandFaint };
+  return PRINT_COLORS;
 }
 
 /** The CloudHouse mark, bundled with the app — used on the login screen and

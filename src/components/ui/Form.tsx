@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { C, Spinner, Txt } from "./base";
+import { C, GOLD_BTN_TEXT, GoldGradient, Spinner, Txt } from "./base";
 import { PIcon } from "./PIcon";
 import { Sheet } from "./Sheet";
 import { Popover, useAnchor, type Anchor } from "./Popover";
@@ -488,13 +488,16 @@ export function PrimaryButton({
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const fg = variant === "primary" || variant === "danger" ? "#fff" : variant === "reject" ? C.red : C.brandDeep;
+  const primary = variant === "primary";
+  // Primary = the web's .btn: dark text on the gold gradient.
+  const fg = primary ? GOLD_BTN_TEXT : variant === "danger" ? "#fff" : variant === "reject" ? C.red : C.brandDeep;
   return (
     <Pressable
       disabled={disabled || loading}
       onPress={onPress}
       style={[
         s.btn,
+        primary && s.btnGold,
         variant === "outline" && s.btnOutline,
         variant === "reject" && s.btnReject,
         variant === "danger" && { backgroundColor: C.red },
@@ -502,12 +505,14 @@ export function PrimaryButton({
         style,
       ]}
     >
-      {loading ? <Spinner color={fg} size={20} /> : <Txt style={[s.btnTxt, { color: fg }]}>{label}</Txt>}
+      {primary && <GoldGradient />}
+      {loading ? <Spinner color={fg} size={20} /> : <Txt style={[s.btnTxt, primary && s.btnTxtGold, { color: fg }]}>{label}</Txt>}
     </Pressable>
   );
 }
 
 (PrimaryButton as { stickyFooter?: boolean }).stickyFooter = true;
+
 
 /** .btn-row-2 */
 export function BtnRow2({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -765,6 +770,9 @@ const s = StyleSheet.create({
   btnOutline: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
   btnReject: { backgroundColor: C.card, borderWidth: 1, borderColor: C.redBg },
   btnTxt: { fontWeight: "700", fontSize: 14.5 },
+  // Web .btn: #a97f10 border, uppercase Jost semibold with wide tracking.
+  btnGold: { borderWidth: 1, borderColor: "#a97f10", overflow: "hidden", backgroundColor: C.brandMid },
+  btnTxtGold: { fontWeight: "600", fontSize: 13.5, letterSpacing: 1.6, textTransform: "uppercase" },
   btnRow2: { flexDirection: "row", gap: 10 },
 
   result: { borderRadius: 12, paddingVertical: 13, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },

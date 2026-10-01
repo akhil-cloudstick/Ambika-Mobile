@@ -4,6 +4,7 @@ import type { Colors } from "../theme/colors";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import { ThemedText } from "./ThemedText";
 import { Icon } from "./Icon";
+import { GOLD_BTN_TEXT, GoldGradient } from "./ui/base";
 
 type Props = {
   title: string;
@@ -32,14 +33,15 @@ export function GoldButton({ title, onPress, disabled, loading, variant = "prima
         style,
       ]}
     >
+      {isPrimary && <GoldGradient />}
       {loading ? (
-        <ActivityIndicator color={isPrimary ? colors.bg : colors.brandDeep} />
+        <ActivityIndicator color={isPrimary ? GOLD_BTN_TEXT : colors.brandDeep} />
       ) : (
         // One step up from typeScale.label (13) — buttons read a little
         // more confident at this size without jumping all the way to body.
         <View style={styles.row}>
-          {icon ? <Icon name={icon} size={18} color={isPrimary ? colors.bg : colors.brandDeep} /> : null}
-          <ThemedText variant="label" color={isPrimary ? colors.bg : colors.brandDeep} style={styles.title} numberOfLines={1}>
+          {icon ? <Icon name={icon} size={18} color={isPrimary ? GOLD_BTN_TEXT : colors.brandDeep} /> : null}
+          <ThemedText variant="label" color={isPrimary ? GOLD_BTN_TEXT : colors.brandDeep} style={styles.title} numberOfLines={1}>
             {title}
           </ThemedText>
         </View>
@@ -58,8 +60,12 @@ const makeStyles = (c: Colors) => StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
   },
+  // The web app's gold .btn: gradient (GoldGradient), gold border, dark text.
   primary: {
-    backgroundColor: c.brandDeep,
+    backgroundColor: c.brandMid,
+    borderWidth: 1,
+    borderColor: "#a97f10",
+    overflow: "hidden",
     // A soft gold-tinted lift under the primary button only — the outline
     // variant stays flat, matching the approved modern/minimal mockups.
     ...Platform.select({

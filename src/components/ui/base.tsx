@@ -2,14 +2,41 @@ import React from "react";
 import { Animated, Easing, Platform, RefreshControl, StyleSheet, Text, View, type TextProps, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { colors as C } from "../../theme/colors";
+import { jostFor } from "../../theme/typography";
 
 export { C };
 
-// Staff UI text: the prototype uses the platform system face
-// (-apple-system / Roboto), so no fontFamily is set — RN's default IS the
-// system font on both platforms. Base size is the prototype's .app 14.5.
+// Staff UI text: Jost, the web app's body face. The face is picked from the
+// style's fontWeight (Android needs one font file per weight — see jostFor),
+// and an explicit fontFamily in the style still wins. Base size is the
+// prototype's .app 14.5.
 export function Txt({ style, ...rest }: TextProps) {
-  return <Text allowFontScaling={false} {...rest} style={[styles.txt, style]} />;
+  const flat = StyleSheet.flatten(style) || {};
+  const family = flat.fontFamily ?? jostFor(flat.fontWeight);
+  return <Text allowFontScaling={false} {...rest} style={[styles.txt, style, { fontFamily: family }]} />;
+}
+
+/* The web app's .btn fill (product/styles/app.css): a vertical gold gradient
+ * #f0d382 → --gold-mid → #bd8f16 behind dark #2b2001 text. Drawn with SVG
+ * (already a dependency, see base.tsx's Fade) and clipped by the button's
+ * own border radius — give the button overflow:"hidden". Shared by
+ * Form.tsx's PrimaryButton, AuthKit's AuthButton and GoldButton. */
+export const GOLD_BTN_TEXT = "#2b2001";
+let goldGradId = 0;
+export function GoldGradient() {
+  const id = React.useMemo(() => `goldbtn${++goldGradId}`, []);
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#f0d382" />
+          <Stop offset="0.45" stopColor={C.brandMid} />
+          <Stop offset="1" stopColor="#bd8f16" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
 }
 
 let fadeId = 0;

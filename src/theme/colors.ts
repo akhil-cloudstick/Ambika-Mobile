@@ -1,51 +1,42 @@
-// Staff app palette. Layout/structure follows the prototype redesign
-// (ui-demos/staff-app-prototype.html), but the VALUES are the Ambika Gold
-// Finance theme — ported from frontend/app/app/app.css ":root". Keep them in
-// sync with that file; do not invent colours in screens/components, import
-// from here instead.
+// Staff app palette — EXACTLY the web app's Ambika theme: every value below
+// is copied from frontend/product/styles/app.css ":root" (and its sidebar
+// gradient for nav/nav2). Keep the two in sync; do not invent colours in
+// screens/components, import from here instead.
 //
-// Key names are the ROLE each colour plays, not its hue, so a re-theme stays
-// a values-only change: `brand` is the primary (buttons, links, active
-// state); `nav`/`nav2` are the dark grounds; `accent` is rationed.
-//
-// The brand ramp mirrors the web app's six derived steps for seed #c9971c.
-// `brand` is darker than that raw gold on purpose — it is text and button
-// fill and must clear 4.5:1; the undarkened gold lives on brandMid/
-// brandLight, which are fills rather than text.
+// Key names are the ROLE each colour plays (the mobile layout's own names),
+// mapped onto the web tokens noted beside each value.
 export const colors = {
-  brandDeep: "#5d4300",
-  brand: "#846100",
-  brandMid: "#9c7300",
-  brandLight: "#c8aa6e",
-  brandPale: "#f6efe4",
-  brandFaint: "#fcf9f4",
+  brandDeep: "#9a6f0f", // --gold-deep
+  brand: "#c9971c", // --gold
+  brandMid: "#d4af37", // --gold-mid
+  brandLight: "#eccd6f", // --gold-light
+  brandPale: "#f7e9c4", // --gold-pale
+  brandFaint: "#fbf6e9", // web faint gold tint
 
-  nav: "#2b1a5e",
-  nav2: "#45248f",
+  nav: "#1d1913", // .side gradient (bottom)
+  nav2: "#262118", // .side gradient (top)
 
-  accent: "#ef7f28",
-  accentDeep: "#a85205",
-  accentPale: "#fdeeda",
+  accent: "#d4af37", // --gold-mid
+  accentDeep: "#9a6f0f", // --gold-deep
+  accentPale: "#f7e9c4", // --gold-pale
 
-  ink: "#16233d",
-  muted: "#64748b",
+  ink: "#3a3325", // --ink
+  muted: "#8a7d5a", // --muted
 
-  bg: "#f7f6fb",
-  card: "#ffffff",
-  line: "#e9e4f2",
+  bg: "#faf6ec", // --ivory
+  card: "#fffdf7", // --card
+  line: "#e8dcba", // --line
 
-  green: "#157f4a",
-  greenBg: "#e6f5ed",
-  red: "#c0392b",
-  redBg: "#fcebe9",
-  amber: "#b57a0a",
-  amberBg: "#fdf3dc",
-  blue: "#1d6fd8",
-  blueBg: "#e6f0fd",
-  // Teal rather than blue, so an "informational" tone cannot be mistaken for
-  // a brand tone at a glance.
-  info: "#0e7490",
-  infoBg: "#e0f2f7",
+  green: "#4d7c2a", // --green
+  greenBg: "#eef4e2", // --green-bg
+  red: "#a3372a", // --red
+  redBg: "#fbeae6", // --red-bg
+  amber: "#a06d08", // --amber
+  amberBg: "#faf0d4", // --amber-bg
+  blue: "#3b5f7a", // --blue
+  blueBg: "#e8f0f6", // --blue-bg
+  info: "#3b5f7a", // --blue
+  infoBg: "#e8f0f6", // --blue-bg
 };
 
 export type Colors = { [K in keyof typeof colors]: string };

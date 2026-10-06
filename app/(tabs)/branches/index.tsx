@@ -19,6 +19,7 @@ import { createBranch, deactivateBranch, listBranchesPage, updateBranch } from "
 import type { Branch } from "../../../src/types/branch";
 import { ApiError } from "../../../src/api/client";
 import { dmy } from "../../../src/lib/format";
+import { useAuth } from "../../../src/auth/AuthContext";
 
 // Branches — not drawn in the prototype; built from its list language
 // (FlatHeader back, SearchInput, server-paged AccRows, FabCorner → form
@@ -44,7 +45,7 @@ function BranchFormSheet({ visible, onClose, editing }: { visible: boolean; onCl
 
   const save = useMutation({
     mutationFn: () => {
-      const input = { name: name.trim(), code: code || undefined, address: address.trim(), phone: phone || undefined };
+      const input = { name: name.trim(), code: code.trim().toUpperCase(), address: address.trim(), phone: phone || undefined };
       return editing ? updateBranch(editing.id, { ...input, isActive: editing.isActive }) : createBranch(input);
     },
     onSuccess: () => {
@@ -58,7 +59,7 @@ function BranchFormSheet({ visible, onClose, editing }: { visible: boolean; onCl
     <Sheet visible={visible} onClose={onClose} title={editing ? "Edit Branch" : "Add Branch"} maxHeightPct={85}>
       <TextField label="Branch name" value={name} onChangeText={setName} placeholder="e.g. MG Road" />
       <FieldRow>
-        <TextField label="Code" value={code} onChangeText={setCode} placeholder="Optional" autoCapitalize="characters" />
+        <TextField label="Code *" value={code} onChangeText={setCode} placeholder="e.g. KOR01" autoCapitalize="characters" />
         <TextField label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Optional" />
       </FieldRow>
       <TextField label="Address" value={address} onChangeText={setAddress} placeholder="Full address" multiline />
@@ -67,7 +68,7 @@ function BranchFormSheet({ visible, onClose, editing }: { visible: boolean; onCl
         label={editing ? "Save Changes" : "Add Branch"}
         onPress={() => save.mutate()}
         loading={save.isPending}
-        disabled={!name.trim() || !address.trim()}
+        disabled={!name.trim() || !code.trim() || !address.trim()}
       />
     </Sheet>
   );
@@ -103,6 +104,10 @@ export default function BranchesScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Branch | null>(null);
   const [deactivating, setDeactivating] = useState<Branch | null>(null);
+  const { can } = useAuth();
+  const canCreate = can("Branch_Management", "can_create_branch");
+  const canUpdate = can("Branch_Management", "can_update_branch");
+  const canDelete = can("Branch_Management", "can_delete_branch");
 
   const list = useServerList<Branch>({ key: ["branches", "list"], fetchPage: (p) => listBranchesPage(p) });
 
@@ -110,13 +115,15 @@ export default function BranchesScreen() {
     <Screen
       header={<FlatHeader title="Branches" subtitle={list.total != null ? `${list.total} branches` : "Branch details"} />}
       floating={
-        <FabCorner
-          label="Add branch"
-          onPress={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-        />
+        canCreate ? (
+          <FabCorner
+            label="Add branch"
+            onPress={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          />
+        ) : undefined
       }
     >
       <ServerFlatList
@@ -138,15 +145,19 @@ export default function BranchesScreen() {
               { k: "Address", v: b.address || "—" },
             ]}
             actions={[
-              ...(b.isActive ? [{ label: "Deactivate", danger: true, onPress: () => setDeactivating(b) }] : []),
-              {
-                label: "Edit Branch",
-                primary: true,
-                onPress: () => {
-                  setEditing(b);
-                  setFormOpen(true);
-                },
-              },
+              ...(b.isActive && canDelete ? [{ label: "Deactivate", danger: true, onPress: () => setDeactivating(b) }] : []),
+              ...(canUpdate
+                ? [
+                    {
+                      label: "Edit Branch",
+                      primary: true,
+                      onPress: () => {
+                        setEditing(b);
+                        setFormOpen(true);
+                      },
+                    },
+                  ]
+                : []),
             ]}
           />
         )}

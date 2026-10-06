@@ -23,7 +23,7 @@ const RAMP: { token: string; l: number; chromaRatio: number }[] = [
 ];
 
 /** The platform default, mirroring backend/internal/branding.DefaultBrandColor. */
-export const DEFAULT_BRAND_COLOR = "#6054bf";
+export const DEFAULT_BRAND_COLOR = "#c9971c"; // Ambika --gold
 
 function srgbToLinear(v: number): number {
   return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);

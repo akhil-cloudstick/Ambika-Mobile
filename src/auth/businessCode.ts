@@ -37,35 +37,58 @@ export async function saveBusinessCode(code: string): Promise<void> {
   await SecureStore.setItemAsync(BUSINESS_CODE_KEY, normalized);
 }
 
-/* The login screen hides the business code field, so the business this build
- * belongs to comes from EXPO_PUBLIC_DEFAULT_BUSINESS_CODE in .env.local or
- * eas.json. When it is set it is AUTHORITATIVE: it wins over whatever code
- * this device remembered from an earlier sign-in, otherwise a device that
- * once signed in to another business would stay stuck on it (and on its
- * branding) forever, with no visible field to change it. The remembered code
- * is only used when no code is configured.
- *
- * EXPO_PUBLIC_BUSINESS_CODE is the older name this build's .env.local still
- * uses — accepted as a fallback so existing setups keep signing in. Read at
- * module load: EXPO_PUBLIC_* is inlined into the bundle at build time, so
- * changing either needs `expo start --clear`, not a reload. */
-const DEFAULT_BUSINESS_CODE = normalizeBusinessCode(
+/* This (Ambika) build has its business configured: EXPO_PUBLIC_DEFAULT_BUSINESS_CODE
+ * (eas.json) or the older EXPO_PUBLIC_BUSINESS_CODE (.env.local). Read at
+ * module load — EXPO_PUBLIC_* is inlined at build time, so changing it needs
+ * `expo start --clear`, not a reload. */
+const CONFIGURED_BUSINESS_CODE = normalizeBusinessCode(
   process.env.EXPO_PUBLIC_DEFAULT_BUSINESS_CODE || process.env.EXPO_PUBLIC_BUSINESS_CODE || ""
 );
 
-/** The build's configured business code, or "" when none is configured. */
-export function configuredBusinessCode(): string {
-  return isValidBusinessCode(DEFAULT_BUSINESS_CODE) ? DEFAULT_BUSINESS_CODE : "";
-}
-
-/** The code remembered from this device's last successful sign-in, if any. */
-export async function getStoredBusinessCode(): Promise<string> {
-  const stored = await SecureStore.getItemAsync(BUSINESS_CODE_KEY);
-  return stored && isValidBusinessCode(stored) ? stored : "";
-}
-
+/* The business this device signs in to: the code stored by the connect
+ * screen (app/(auth)/connect.tsx — QR from the web dashboard's
+ * ConnectMobileModal, or a typed code), else the build's configured Ambika
+ * code. With a configured code the app goes straight to the login page and
+ * the connect screen is never needed; "Exit business" clears only the stored
+ * code, so the device falls back to Ambika rather than to the scanner. The
+ * connect screen appears only on a build with no code configured. */
 export async function getBusinessCode(): Promise<string> {
-  return configuredBusinessCode() || (await getStoredBusinessCode());
+  const stored = await SecureStore.getItemAsync(BUSINESS_CODE_KEY);
+  if (stored && isValidBusinessCode(stored)) return stored;
+  return isValidBusinessCode(CONFIGURED_BUSINESS_CODE) ? CONFIGURED_BUSINESS_CODE : "";
+}
+
+/* The connect code: a 6-character code the web dashboard's "Connect mobile
+ * app" modal issues fresh each time (WhatsApp "link a device" style — see
+ * backend/internal/branding/connect.go). The phone redeems it for the
+ * business code above; it expires after a few minutes. Same alphabet as the
+ * server: no 0/O, 1/I/L look-alikes. Typed input may be lowercase or carry a
+ * space/dash in the middle ("ABC 123"). */
+const CONNECT_CODE_PATTERN = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
+
+export function normalizeConnectCode(value: string): string {
+  return value.replace(/[\s-]/g, "").toUpperCase();
+}
+
+export function isValidConnectCode(value: string): boolean {
+  return CONNECT_CODE_PATTERN.test(value);
+}
+
+/* Reads the connect code out of a scanned QR. The web encodes
+ * `cloudhouse://connect?c=<code>` (the app's own scheme, so the phone camera
+ * can open it too); a bare code is accepted as well. Anything else — a
+ * packet label, another app's QR — is null. */
+export function parseConnectQr(scanned: string): string | null {
+  const s = scanned.trim();
+  const m = s.match(/^cloudhouse:\/\/\/?connect\?(?:.*&)?c=([^&#\s]+)/i);
+  let raw = m ? m[1] : s;
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  const code = normalizeConnectCode(raw);
+  return isValidConnectCode(code) ? code : null;
 }
 
 export async function clearBusinessCode(): Promise<void> {

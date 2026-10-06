@@ -23,7 +23,7 @@ import {
   WarningBanner,
 } from "../ui";
 import { useAuth } from "../../auth/AuthContext";
-import { isFlowOff, stageByKey, stagePerm, useApprovalWorkflow } from "../../api/approvalWorkflow";
+import { isFlowOff, stageByKey, canActAtStage, useApprovalWorkflow } from "../../api/approvalWorkflow";
 import { ApiError } from "../../api/client";
 import {
   getAuction,
@@ -46,13 +46,15 @@ import { dmy, inr, todayISO } from "../../lib/format";
 import type { Loan } from "../../types/loan";
 
 // Auction Flow (prototype #auction-workflow-modal) — one rise-up sheet that
-// steps a loan through Notice → Schedule → Conduct → Settle. The step shown
+// steps a loan through Eligible → Notice → Schedule → Conduct → Settle.
+// Marking a defaulted loan Auction Eligible is the first step of the flow
+// itself (it opens the case), not a separate tool. The step shown
 // is driven by the loan's real auction record (GET /loans/:id/auction);
 // every action is the same API call the loan detail screen makes, with the
 // same permission and role gates.
 
 
-const STEPS = ["Notice", "Schedule", "Conduct", "Settle"];
+const STEPS = ["Eligible", "Notice", "Schedule", "Conduct", "Settle"];
 const NOTICE_TYPES = ["Registered post", "SMS + Email", "In-person"];
 const DISPOSITIONS = ["RefundedToCustomer", "RecordedAsIncome"] as const;
 const DISPOSITION_LABELS: Record<AuctionSurplusDisposition, string> = {
@@ -85,9 +87,11 @@ const errText = (msg: string | null) => (msg ? <Txt style={{ fontSize: 12, color
 
 export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null; visible: boolean; onClose: () => void }) {
   const qc = useQueryClient();
-  const { can } = useAuth();
+  const { can, employee } = useAuth();
   const wf = useApprovalWorkflow();
   const canAct = can("Loan_Management", "can_update_loan");
+  // Same gate as the web's Auctions page for opening a case.
+  const canMarkEligible = canAct && can("Auction_Workflow", "can_mark_loan_auction_eligible");
   const loanId = loan?.id ?? 0;
   const key = String(loanId);
 
@@ -183,10 +187,12 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
   const decisionFlow = decisionReq?.kind === "Shortfall" ? "auction_shortfall" : "auction_partial_repayment";
   const decisionFlowOff = isFlowOff(wf, decisionFlow);
   const decisionStage = stageByKey(wf, decisionFlow, "Decision");
-  const canDecide = canAct && !!decisionStage && can(...stagePerm(decisionStage));
+  const canDecide = canAct && !!decisionStage && canActAtStage(employee?.role, decisionStage);
   const balanceDue = loan.status === "Auctioned - Balance Due";
   const alreadyAuctioned = loan.status === "Auctioned" || balanceDue;
   const actionable = canAct && !frozen;
+  // Each step is also service-checked against its own Auction Workflow permission.
+  const can_ = (k: string) => actionable && can("Auction_Workflow", k);
   const days = loan.daysOverdue ?? 0;
   const isDefaulted = !!loan.isDefaulted;
   const customer = loan.customer?.name ?? "The customer";
@@ -219,16 +225,16 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
       return (
         <>
           <SectionTitle flush style={{ marginTop: 16 }}>
-            Step 1 · Issue Notice
+            Step 1 · Mark Auction Eligible
           </SectionTitle>
           <NoticeBanner>
             {isDefaulted
-              ? `${customer} has been overdue for ${days} day${days === 1 ? "" : "s"}. Mark the loan Auction Eligible first — then issue the notice that starts the legal auction-eligibility clock.`
-              : "This loan is not eligible for auction."}
+              ? `${customer} has been overdue for ${days} day${days === 1 ? "" : "s"} with interest still unpaid. Marking the loan Auction Eligible opens its auction case — the next step is issuing the notice.`
+              : "This loan is not eligible for auction — only a defaulted loan (over 90 days overdue with interest unpaid) can be."}
           </NoticeBanner>
           {errText(frozen ? null : error)}
           {isDefaulted ? (
-            canAct ? (
+            canMarkEligible ? (
               <PrimaryButton label="Mark Loan Auction Eligible" onPress={() => eligible.mutate()} loading={eligible.isPending} />
             ) : (
               <Txt style={{ fontSize: 12, color: C.muted }}>Eligible for auction — your role can&apos;t mark it, though.</Txt>
@@ -242,7 +248,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
       return (
         <>
           <SectionTitle flush style={{ marginTop: 16 }}>
-            Step 1 · Issue Notice
+            Step 2 · Issue Notice
           </SectionTitle>
           {current > 0 ? (
             <>
@@ -267,7 +273,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
               <DateField label="Notice date" value={noticeDate} onChange={setNoticeDate} max={todayISO()} />
               <DateField label="Response deadline" value={deadline} onChange={setDeadline} min={noticeDate || undefined} clearable />
               {errText(frozen ? null : error)}
-              <PrimaryButton label="Issue Notice & Continue--" onPress={() => notice.mutate()} loading={notice.isPending} disabled={!actionable} />
+              <PrimaryButton label="Issue Notice & Continue--" onPress={() => notice.mutate()} loading={notice.isPending} disabled={!can_("can_issue_auction_notice")} />
             </>
           )}
         </>
@@ -278,7 +284,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
       return (
         <>
           <SectionTitle flush style={{ marginTop: 16 }}>
-            Step 2 · Schedule Auction
+            Step 3 · Schedule Auction
           </SectionTitle>
           {current > 1 ? (
             <>
@@ -304,7 +310,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
               {errText(frozen ? null : error)}
               <BtnRow2>
                 {backBtn}
-                <PrimaryButton label="Schedule & Continue" onPress={() => schedule.mutate()} loading={schedule.isPending} disabled={!actionable || !auctionDate} />
+                <PrimaryButton label="Schedule & Continue" onPress={() => schedule.mutate()} loading={schedule.isPending} disabled={!can_("can_schedule_auction") || !auctionDate} />
               </BtnRow2>
             </>
           )}
@@ -316,7 +322,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
       return (
         <>
           <SectionTitle flush style={{ marginTop: 16 }}>
-            Step 3 · Conduct Auction
+            Step 4 · Conduct Auction
           </SectionTitle>
           {current > 2 ? (
             <>
@@ -344,7 +350,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
               {errText(frozen ? null : error)}
               <BtnRow2>
                 {backBtn}
-                <PrimaryButton label="Record Sale & Continue" onPress={() => sale.mutate()} loading={sale.isPending} disabled={!actionable || !(Number(saleAmount) > 0)} />
+                <PrimaryButton label="Record Sale & Continue" onPress={() => sale.mutate()} loading={sale.isPending} disabled={!can_("can_record_auction_sale") || !(Number(saleAmount) > 0)} />
               </BtnRow2>
             </>
           )}
@@ -352,13 +358,13 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
       );
     }
 
-    // Step 4 — settle surplus / shortfall.
+    // Step 5 — settle surplus / shortfall.
     const ss = rec.surplusShortfall ?? 0;
     const outstanding = (rec.saleAmount ?? 0) - (rec.auctionExpenses ?? 0) - ss;
     return (
       <>
         <SectionTitle flush style={{ marginTop: 16 }}>
-          Step 4 · Settle Surplus / Shortfall
+          Step 5 · Settle Surplus / Shortfall
         </SectionTitle>
         <ResultBox k="Outstanding balance" v={inr(outstanding)} />
         <ResultBox k="Sale amount" v={inr(rec.saleAmount)} tone="green" />
@@ -394,7 +400,7 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
                 label="Settle & Close Case"
                 onPress={() => settle.mutate()}
                 loading={settle.isPending}
-                disabled={!actionable || (disposition === "RecordedAsIncome" && !dispRemarks.trim())}
+                disabled={!can_("can_settle_auction") || (disposition === "RecordedAsIncome" && !dispRemarks.trim())}
               />
             </BtnRow2>
           </>
@@ -411,7 +417,8 @@ export function AuctionFlowSheet({ loan, visible, onClose }: { loan: Loan | null
   return (
     <Sheet visible={visible} onClose={onClose} title={`Auction Flow — ${loan.loanNumber}`} maxHeightPct={90}>
       <View style={{ marginBottom: 6, marginTop: 8 }}>
-        <Stepper steps={STEPS} current={rec ? current : 0} allDone={allDone || (!rec && alreadyAuctioned)} />
+        {/* An existing record has already passed "Eligible", so its record step sits one along. */}
+        <Stepper steps={STEPS} current={rec ? current + 1 : 0} allDone={allDone || (!rec && alreadyAuctioned)} />
       </View>
 
       {decisionReq ? (

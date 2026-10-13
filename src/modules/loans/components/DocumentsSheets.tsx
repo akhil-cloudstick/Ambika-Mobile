@@ -11,7 +11,7 @@ import {
   printPledgeAgreementPdf,
   printReleaseAgreementPdf,
   printStatement,
-  PLEDGE_AGREEMENT_LANGS,
+  pledgeAgreementLangs,
   RELEASE_AGREEMENT_LANGS,
   DOC_LANG_LABELS,
   type DocLang,
@@ -21,8 +21,7 @@ import { ErrorText } from "@/common/components/ErrorText";
 import { useAuth } from "@/common/providers/AuthProvider";
 import { useTheme } from "@/common/theme/ThemeProvider";
 
-const BOND_LANGS = ["en", "ml", "gu"] as const;
-const BOND_LANG_NAMES: Record<BondLang, string> = { en: "English", ml: "Malayalam", gu: "Gujarati" };
+const BOND_LANG_NAMES: Record<BondLang, string> = { en: "English", ml: "Malayalam", gu: "Gujarati", ta: "Tamil" };
 
 function esignStatusText(l: Loan) {
   const st = l.indemnityBondSignStatus;
@@ -41,7 +40,6 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
   // Only the document languages this business may issue (narrowed by the
   // backend to its policy) — a GML business never gets Malayalam.
   const { hasLanguage } = useTheme();
-  const pledgeLangs = PLEDGE_AGREEMENT_LANGS.filter(hasLanguage);
   const releaseLangs = RELEASE_AGREEMENT_LANGS.filter(hasLanguage);
   const qc = useQueryClient();
   const isFinished = l.status === "Closed" || l.status === "Rejected";
@@ -51,6 +49,7 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [esignOpen, setEsignOpen] = useState(false);
   const [esignLang, setEsignLang] = useState<BondLang>("en");
+  const bondLangs = pledgeAgreementLangs();
   const [notice, setNotice] = useState<string | null>(null);
   const { can } = useAuth();
   const canSendEsign = can("Loan_Management", "can_update_loan");
@@ -193,10 +192,10 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
             { k: "eSign status", v: status.text, color: status.color },
           ]}
         />
-        {pledgeLangs.map((lang: DocLang) => (
+        {bondLangs.map((lang: DocLang) => (
           <PrimaryButton
             key={lang}
-            label={pledgeLangs.length > 1 ? `Download PDF — ${DOC_LANG_LABELS[lang]}` : "Download PDF"}
+            label={bondLangs.length > 1 ? `Download PDF — ${DOC_LANG_LABELS[lang]}` : "Download PDF"}
             variant={lang === "en" ? "primary" : "outline"}
             style={{ marginBottom: 10 }}
             loading={busy === `pledge-${lang}`}
@@ -238,7 +237,7 @@ export function DocumentsSheets({ loan: l, visible, onClose, onOpen }: { loan: L
           {l.customer?.phone ? ` · ${l.customer.phone}` : ""}
         </Txt>
         <Field label="Bond language">
-          <ChipToggle options={BOND_LANGS} value={esignLang} onChange={setEsignLang} labels={BOND_LANG_NAMES} wrap />
+          <ChipToggle options={bondLangs} value={esignLang} onChange={setEsignLang} labels={BOND_LANG_NAMES} wrap />
         </Field>
         <Field label="How should the customer sign?" />
         {start.isPending ? (

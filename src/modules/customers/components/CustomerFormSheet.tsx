@@ -225,21 +225,23 @@ export function CustomerFormSheet({
             <Field label="District">
               <Input placeholder="e.g. Thrissur" value={district} onChangeText={setDistrict} />
             </Field>
+          </FieldRow>
+          <FieldRow>
             <Field label="Taluk">
               <Input placeholder="e.g. Kozhikode" value={taluk} onChangeText={setTaluk} />
             </Field>
-          </FieldRow>
-          <FieldRow>
             <Field label="Village">
               <Input placeholder="e.g. Feroke" value={village} onChangeText={setVillage} />
             </Field>
+          </FieldRow>
+          <FieldRow>
             <Field label="Place">
               <Input placeholder="e.g. Feroke" value={place} onChangeText={setPlace} />
             </Field>
+            <Field label="Pin Code">
+              <Input placeholder="6-digit pin code" keyboardType="number-pad" maxLength={6} value={pinCode} onChangeText={(t) => setPinCode(digits(t))} />
+            </Field>
           </FieldRow>
-          <Field label="Pin Code">
-            <Input placeholder="6-digit pin code" keyboardType="number-pad" maxLength={6} value={pinCode} onChangeText={(t) => setPinCode(digits(t))} />
-          </Field>
         </>
       ) : null}
 

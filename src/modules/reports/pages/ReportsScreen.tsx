@@ -510,7 +510,7 @@ function ReportSheet({ report, onClose }: ReportSheetProps) {
       <View style={{ paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <GroupedFilter title="Filter report" sections={sections} value={fv} onChange={setFv} />
         <View style={{ flex: 1 }} />
-        <PillButton label={exporting ? "Exporting…" : "Export Excel"} onPress={() => { if (!exporting) onExport(); }} />
+        <PillButton label={exporting ? "Downloading…" : "Download"} onPress={() => { if (!exporting) onExport(); }} />
         <PillButton label={printing ? "Printing…" : "Export PDF"} onPress={() => { if (!printing) onPrint(); }} />
       </View>
     </View>

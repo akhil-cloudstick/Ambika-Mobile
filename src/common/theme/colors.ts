@@ -23,6 +23,8 @@ export const colors = {
 
   ink: "#3a3325", // --ink
   muted: "#8a7d5a", // --muted
+  // lighter than muted so empty-field hints read as hints, not as typed values
+  placeholder: "#b8ab88",
 
   bg: "#faf6ec", // --ivory
   card: "#fffdf7", // --card

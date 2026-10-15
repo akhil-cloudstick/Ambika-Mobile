@@ -19,7 +19,8 @@
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/ambika-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./assets/ambika-favicon.png"
@@ -61,7 +62,8 @@
           "cameraPermission": "Ambika Gold Finance needs the camera to scan packet label QR codes."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./withNoAutofillHighlight"
     ],
     "androidStatusBar": {
       "backgroundColor": "transparent",

@@ -1,13 +1,10 @@
-import { StyleSheet, Text, type TextProps } from "react-native";
-import { jostFor } from "@/common/theme/typography";
+import { Text, type TextProps } from "react-native";
+import { textStyle } from "@/common/theme/typography";
 import { styles } from "./base";
 
-// Staff UI text: Jost, the web app's body face. The face is picked from the
-// style's fontWeight (Android needs one font file per weight — see jostFor),
-// and an explicit fontFamily in the style still wins. Base size is the
-// prototype's .app 14.5.
+// Staff UI text: Jost (the web app's body face), sizes scaled
+// by FONT_SCALE centrally — see textStyle in typography.ts. Base size is
+// the prototype's .app 14.5 (rendered 16 after scaling).
 export function Txt({ style, ...rest }: TextProps) {
-  const flat = StyleSheet.flatten(style) || {};
-  const family = flat.fontFamily ?? jostFor(flat.fontWeight);
-  return <Text allowFontScaling={false} {...rest} style={[styles.txt, style, { fontFamily: family }]} />;
+  return <Text allowFontScaling={false} {...rest} style={textStyle([styles.txt, style])} />;
 }

@@ -33,10 +33,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/ambika.png",
-          "imageWidth": 160,
+          "image": "./assets/splash-medallion.png",
+          "imageWidth": 184,
           "resizeMode": "contain",
-          "backgroundColor": "#262118"
+          "backgroundColor": "#1D1913"
         }
       ],
       [

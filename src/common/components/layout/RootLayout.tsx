@@ -8,6 +8,7 @@ import { IBMPlexSans_600SemiBold } from "@expo-google-fonts/ibm-plex-sans/600Sem
 import { NunitoSans_800ExtraBold } from "@expo-google-fonts/nunito-sans";
 import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, Jost_700Bold } from "@expo-google-fonts/jost";
 import { BodoniModa_600SemiBold, BodoniModa_700Bold } from "@expo-google-fonts/bodoni-moda";
+import { Cinzel_600SemiBold, Cinzel_700Bold } from "@expo-google-fonts/cinzel";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
@@ -161,6 +162,9 @@ export default function RootLayout() {
     Jost_700Bold,
     BodoniModa_600SemiBold,
     BodoniModa_700Bold,
+    // Splash wordmark (AnimatedSplash).
+    Cinzel_600SemiBold,
+    Cinzel_700Bold,
   });
   // The login screen's logo <Image> was popping in a frame after its
   // surrounding card/inputs — fonts were the only thing gating the splash
@@ -171,7 +175,7 @@ export default function RootLayout() {
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
   useEffect(() => {
-    Asset.loadAsync([require("../../../../assets/ambika.png")])
+    Asset.loadAsync([require("../../../../assets/ambika.png"), require("../../../../assets/splash-medallion.png")])
       .catch(() => {})
       .finally(() => setAssetsLoaded(true));
   }, []);

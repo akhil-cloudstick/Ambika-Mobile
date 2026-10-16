@@ -36,6 +36,7 @@ import {
   toast,
 } from "@/common/components/ui";
 import { CustomerFormSheet } from "@/modules/customers/components/CustomerFormSheet";
+import { ChangePasswordSheet } from "@/modules/customers/components/ChangePasswordSheet";
 import { useServerList, type ServerList, type ServerPage } from "@/common/hooks/use-server-list";
 import { useRefetchOnFocus, useResetOnBlur } from "@/common/hooks/use-refetch-on-focus";
 import {
@@ -98,6 +99,7 @@ function CustomerActions({ c, onEdit, onRequest }: CustomerActionsProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   // DigiLocker is a redirect flow: once the login link is opened, the item flips to "Check status".
   const [aadhaarStarted, setAadhaarStarted] = useState(false);
 
@@ -160,11 +162,13 @@ function CustomerActions({ c, onEdit, onRequest }: CustomerActionsProps) {
           ? { label: checkAadhaar.isPending ? "Checking…" : "Check Aadhaar Status", icon: "shield", onPress: () => checkAadhaar.mutate() }
           : { label: startAadhaar.isPending ? "Starting…" : "Verify Aadhaar", icon: "shield", onPress: () => startAadhaar.mutate() }]
       : []),
+    ...(canUpdate ? [{ label: "Change Password", icon: "lock", onPress: () => setPasswordOpen(true) }] : []),
     ...(canHardDelete ? [{ label: "Delete Customer", icon: "alert", onPress: () => { setDeleteError(null); setDeleteOpen(true); } }] : []),
   ];
   return (
     <>
       {actions.length ? <FabMenu label="Customer actions" actions={actions} /> : null}
+      <ChangePasswordSheet c={c} visible={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <ConfirmSheet
         visible={deleteOpen}
         onClose={() => setDeleteOpen(false)}

@@ -102,6 +102,15 @@ export function hardDeleteCustomer(id: number) {
   return apiRequest<void>(`/customers/${id}/hard-delete`, { method: "DELETE" });
 }
 
+// Sets the customer's app sign-in password (PATCH /customers/:id/password); with sendWhatsApp the server also
+// sends it to the customer. A failed message does not undo the change — whatsappError says so.
+export function changeCustomerPassword(id: number, password: string, sendWhatsApp: boolean) {
+  return apiRequest<{ whatsappSent: boolean; whatsappError?: string }>(`/customers/${id}/password`, {
+    method: "PATCH",
+    body: { password, sendWhatsApp },
+  });
+}
+
 // A customer's overall loan totals — the figures web's "Overall Loan Details" shows (GET /customers/:id/profile360).
 export function getCustomerLoanTotals(id: number) {
   return apiRequest<{ totalDisbursed: number; totalOutstanding: number; totalPaid: number; activeLoanCount: number; closedLoanCount: number }>(

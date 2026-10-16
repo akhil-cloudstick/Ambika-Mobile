@@ -1,65 +1,95 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { BRAND } from "@/common/config/brand";
-import { colors } from "@/common/theme/colors";
-import { fonts } from "@/common/theme/typography";
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import { StatusBar } from "expo-status-bar";
 
-// "Hero Gradient" splash — the animated hand-off from the native splash.
+// "Midnight Gold" splash — the animated hand-off from the native splash.
 //
-// The native splash (app.json: expo-splash-screen) is the logo tile
-// (assets/ambika.png, 160 wide) centred on solid nav2. This
-// starts in exactly that state, so there's no jump when the native one
+// The native splash (app.json: expo-splash-screen) is the medallion
+// (assets/splash-medallion.png, MEDAL wide) centred on solid MIDNIGHT.base.
+// This starts in exactly that state, so there's no jump when the native one
 // hides, then:
-//   1. the hero gradient (nav → nav2 → brand, as on every page header)
-//      fades in over the solid nav2,
-//   2. the logo gives a small pop,
-//   3. "CloudHouse Finance" tightens in from wide letter-spacing, then the
-//      descriptor rises in,
-//   4. a gold shimmer sweeps along a thin line under the name,
-//   5. the splash lifts up and away, revealing the app — whose
-//      header continues the same gradient.
-// All on the native driver, except the name's letter-spacing (layout), which
-// is approximated with a native scaleX instead.
+//   1. the warm radial background, gold glow and thin ring fade in,
+//   2. the medallion gives a small pop while a gold light circles the ring,
+//   3. "AMBIKA" and "GOLD FINANCE" rise in, then the tagline fades in,
+//   4. once the intro has played (and `hold` is false) the splash fades and
+//      lifts slightly, revealing the app.
+// Everything runs on the native driver.
+//
+// The wording matches the bundled logo artwork (assets/ambika.png), which is
+// what the medallion is cut from — so it is fixed here rather than read from
+// BRAND. If the logo changes, regenerate assets/splash-medallion.png (the
+// emblem cropped into a transparent-cornered circle) to match.
 
-const TILE = 160; // matches app.json expo-splash-screen imageWidth
-const SPLASH_TILE = require("../../../../assets/ambika.png");
+const MIDNIGHT = {
+  base: "#1D1913", // native splash background — must match app.json
+  centre: "#2E2618",
+  edge: "#120F0A",
+  glow: "#C9971C",
+  ringLight: "#F1D488",
+  ring: "rgba(241,212,136,0.35)",
+  name: "#E8C766",
+  sub: "#E9D7A8",
+  tagline: "rgba(233,215,168,0.62)",
+};
 
-type AnimatedSplashProps = { onReady: () => void; onDone: () => void };
+const MEDAL = 184; // matches app.json expo-splash-screen imageWidth
+const BOX = 224; // medallion + the rotating light ring around it
+const TEXT_BLOCK_H = 112;
+const MEDALLION = require("../../../../assets/splash-medallion.png");
 
-export function AnimatedSplash({ onReady, onDone }: AnimatedSplashProps) {
-  const [grad] = useState(() => new Animated.Value(0));
+type AnimatedSplashProps = {
+  onReady: () => void;
+  onDone: () => void;
+  /** Keep the splash up (after the intro) until this turns false. */
+  hold?: boolean;
+};
+
+export function AnimatedSplash({ onReady, onDone, hold = false }: AnimatedSplashProps) {
+  const [bg] = useState(() => new Animated.Value(0));
   const [pop] = useState(() => new Animated.Value(0));
+  const [spin] = useState(() => new Animated.Value(0));
   const [name] = useState(() => new Animated.Value(0));
   const [sub] = useState(() => new Animated.Value(0));
-  const [line] = useState(() => new Animated.Value(0));
-  const [sweep] = useState(() => new Animated.Value(0));
+  const [tag] = useState(() => new Animated.Value(0));
   const [exit] = useState(() => new Animated.Value(0));
   const [laidOut, setLaidOut] = useState(false);
-  const [h, setH] = useState(800);
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     if (!laidOut) return;
     const ease = Easing.bezier(0.22, 1, 0.36, 1);
     const at = (ms: number, a: Animated.CompositeAnimation) => Animated.sequence([Animated.delay(ms), a]);
-    const seq = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(grad, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        at(100, Animated.timing(pop, { toValue: 1, duration: 620, easing: Easing.bezier(0.34, 1.56, 0.64, 1), useNativeDriver: true })),
-        at(480, Animated.timing(name, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true })),
-        at(780, Animated.timing(sub, { toValue: 1, duration: 500, easing: ease, useNativeDriver: true })),
-        at(980, Animated.timing(line, { toValue: 1, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: true })),
-        at(1040, Animated.timing(sweep, { toValue: 1, duration: 720, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true })),
-      ]),
-      Animated.delay(160),
-      Animated.timing(exit, { toValue: 1, duration: 520, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: true }),
+    const intro = Animated.parallel([
+      Animated.timing(bg, { toValue: 1, duration: 480, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      at(120, Animated.timing(pop, { toValue: 1, duration: 640, easing: Easing.bezier(0.34, 1.56, 0.64, 1), useNativeDriver: true })),
+      at(420, Animated.timing(name, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true })),
+      at(680, Animated.timing(sub, { toValue: 1, duration: 600, easing: ease, useNativeDriver: true })),
+      at(940, Animated.timing(tag, { toValue: 1, duration: 520, easing: Easing.out(Easing.quad), useNativeDriver: true })),
     ]);
-    seq.start(({ finished }) => finished && onDone());
-    return () => seq.stop();
+    const ring = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 2600, easing: Easing.linear, useNativeDriver: true })
+    );
+    ring.start();
+    // A short beat after the tagline lands before the splash may leave.
+    const seq = Animated.sequence([intro, Animated.delay(380)]);
+    seq.start(({ finished }) => finished && setIntroDone(true));
+    return () => {
+      seq.stop();
+      ring.stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laidOut]);
 
-  const rise = (v: Animated.Value, from = 10) => ({
+  useEffect(() => {
+    if (!introDone || hold) return;
+    const out = Animated.timing(exit, { toValue: 1, duration: 520, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: true });
+    out.start(({ finished }) => finished && onDone());
+    return () => out.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introDone, hold]);
+
+  const rise = (v: Animated.Value, from = 12) => ({
     opacity: v,
     transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
   });
@@ -67,9 +97,15 @@ export function AnimatedSplash({ onReady, onDone }: AnimatedSplashProps) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, s.root, { transform: [{ translateY: exit.interpolate({ inputRange: [0, 1], outputRange: [0, -h] }) }] }]}
-      onLayout={(e) => {
-        setH(e.nativeEvent.layout.height);
+      style={[
+        StyleSheet.absoluteFill,
+        s.root,
+        {
+          opacity: exit.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ scale: exit.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }],
+        },
+      ]}
+      onLayout={() => {
         // Our first frame now matches the native splash — hide it.
         if (!laidOut) {
           setLaidOut(true);
@@ -77,80 +113,115 @@ export function AnimatedSplash({ onReady, onDone }: AnimatedSplashProps) {
         }
       }}
     >
-      {/* Hero gradient, fading in over the native solid maroon. Nothing else
-          sits behind the logo — no glow patch, no tile, no ring — so the
-          transparent mark blends straight into the gradient. */}
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: grad }]}>
+      <StatusBar style="light" />
+
+      {/* Warm radial background + the gold glow behind the medallion, fading
+          in over the native splash's solid colour. */}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: bg }]}>
         <Svg width="100%" height="100%">
           <Defs>
-            <LinearGradient id="splashHero" x1="0.1" y1="0" x2="0.9" y2="1">
-              <Stop offset="0" stopColor={colors.nav} />
-              <Stop offset="0.58" stopColor={colors.nav2} />
-              <Stop offset="1" stopColor={colors.brand} />
-            </LinearGradient>
+            <RadialGradient id="midnightBg" cx="50%" cy="42%" rx="90%" ry="62%">
+              <Stop offset="0" stopColor={MIDNIGHT.centre} />
+              <Stop offset="0.55" stopColor={MIDNIGHT.base} />
+              <Stop offset="1" stopColor={MIDNIGHT.edge} />
+            </RadialGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#splashHero)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#midnightBg)" />
         </Svg>
       </Animated.View>
 
-      {/* Tile stays exactly where the native splash drew it; the text block
-          is laid out below it without moving it off-centre. */}
       <View style={s.center}>
-        <View style={s.tileWrap}>
+        <View style={s.box}>
+          {/* glow */}
+          <Animated.View style={[s.glow, { opacity: bg }]}>
+            <Svg width={360} height={360}>
+              <Defs>
+                <RadialGradient id="glowFill" cx="50%" cy="50%" r="50%">
+                  <Stop offset="0" stopColor={MIDNIGHT.glow} stopOpacity="0.4" />
+                  <Stop offset="0.65" stopColor={MIDNIGHT.glow} stopOpacity="0" />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={180} cy={180} r={180} fill="url(#glowFill)" />
+            </Svg>
+          </Animated.View>
+
+          {/* thin static ring + a light that travels around it */}
+          <Animated.View style={[StyleSheet.absoluteFill, s.centerFill, { opacity: bg }]}>
+            <View style={s.ring} />
+          </Animated.View>
           <Animated.View
             style={[
-              s.tileShadow,
-              { transform: [{ scale: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.08, 1] }) }] },
+              StyleSheet.absoluteFill,
+              {
+                opacity: bg,
+                transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }],
+              },
             ]}
           >
-            <Image source={SPLASH_TILE} style={{ width: TILE, height: TILE, borderRadius: 24 }} resizeMode="contain" />
+            <Svg width={BOX} height={BOX}>
+              <Defs>
+                <LinearGradient id="arc" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor={MIDNIGHT.ringLight} stopOpacity="0" />
+                  <Stop offset="1" stopColor={MIDNIGHT.ringLight} stopOpacity="1" />
+                </LinearGradient>
+              </Defs>
+              <Circle
+                cx={BOX / 2}
+                cy={BOX / 2}
+                r={BOX / 2 - 2}
+                stroke="url(#arc)"
+                strokeWidth={3}
+                strokeLinecap="round"
+                fill="none"
+                strokeDasharray={`${Math.PI * (BOX - 4) * 0.22} ${Math.PI * (BOX - 4)}`}
+              />
+            </Svg>
+          </Animated.View>
+
+          {/* medallion — exactly where the native splash drew it */}
+          <Animated.View
+            style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.05, 1] }) }] }}
+          >
+            <Image source={MEDALLION} style={{ width: MEDAL, height: MEDAL }} resizeMode="contain" />
           </Animated.View>
         </View>
 
         <View style={s.textBlock}>
-          <Animated.Text
-            allowFontScaling={false}
-            style={[
-              s.name,
-              {
-                opacity: name,
-                transform: [{ scaleX: name.interpolate({ inputRange: [0, 1], outputRange: [1.28, 1] }) }],
-              },
-            ]}
-            numberOfLines={1}
-          >
-            {BRAND.name}
+          <Animated.Text allowFontScaling={false} style={[s.name, rise(name)]}>
+            AMBIKA
           </Animated.Text>
-          <Animated.Text allowFontScaling={false} style={[s.sub, rise(sub)]}>
-            {BRAND.descriptor}
+          <Animated.Text allowFontScaling={false} style={[s.sub, rise(sub, 8)]}>
+            GOLD FINANCE
           </Animated.Text>
-          <Animated.View style={[s.track, rise(line, 6)]}>
-            <Animated.View
-              style={[s.shine, { transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-60, 130] }) }] }]}
-            />
-          </Animated.View>
         </View>
       </View>
+
+      <Animated.Text allowFontScaling={false} style={[s.tagline, { opacity: tag }]}>
+        TRUST · VALUE · GROWTH
+      </Animated.Text>
     </Animated.View>
   );
 }
 
-const TEXT_BLOCK_H = 96;
-
 const s = StyleSheet.create({
-  root: { zIndex: 200000, elevation: 200000, backgroundColor: colors.nav2, alignItems: "center", justifyContent: "center" },
-  // Tile centred on screen like the native splash; the text sits below it
-  // in a fixed-height block balanced by equal padding on top.
+  root: { zIndex: 200000, elevation: 200000, backgroundColor: MIDNIGHT.base, alignItems: "center", justifyContent: "center" },
+  // Medallion centred on screen like the native splash; the text sits below
+  // it in a fixed-height block balanced by equal padding on top.
   center: { alignItems: "center", paddingTop: TEXT_BLOCK_H },
-  tileWrap: { width: TILE, height: TILE, alignItems: "center", justifyContent: "center" },
-  // No drop shadow — the tile image (splash-tile.png) is a transparent PNG
-  // of the cloud mark's irregular silhouette, not a filled square; a
-  // rectangular shadow drawn under it read as a floating grey box behind
-  // the artwork instead of blending into the gradient behind it.
-  tileShadow: {},
-  textBlock: { height: TEXT_BLOCK_H, alignItems: "center", paddingTop: 22 },
-  name: { fontFamily: fonts.display, fontSize: 24, fontWeight: "800", color: "#ffffff", letterSpacing: 0.4 },
-  sub: { marginTop: 6, fontSize: 11.5, fontWeight: "600", color: "rgba(255,255,255,0.72)", letterSpacing: 2, textTransform: "uppercase" },
-  track: { marginTop: 16, width: 132, height: 2, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden" },
-  shine: { width: 56, height: "100%", borderRadius: 2, backgroundColor: "#d6b25e", opacity: 0.95 },
+  box: { width: BOX, height: BOX, alignItems: "center", justifyContent: "center" },
+  centerFill: { alignItems: "center", justifyContent: "center" },
+  glow: { position: "absolute", width: 360, height: 360, left: (BOX - 360) / 2, top: (BOX - 360) / 2 },
+  ring: { width: BOX - 16, height: BOX - 16, borderRadius: (BOX - 16) / 2, borderWidth: 1, borderColor: MIDNIGHT.ring },
+  textBlock: { height: TEXT_BLOCK_H, alignItems: "center", paddingTop: 26 },
+  name: {
+    fontFamily: "Cinzel_700Bold",
+    fontSize: 34,
+    letterSpacing: 6,
+    color: MIDNIGHT.name,
+    textShadowColor: "rgba(201,151,28,0.55)",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 14,
+  },
+  sub: { marginTop: 6, fontFamily: "Cinzel_600SemiBold", fontSize: 13, letterSpacing: 4, color: MIDNIGHT.sub },
+  tagline: { position: "absolute", bottom: 64, fontFamily: "Jost_700Bold", fontSize: 11, letterSpacing: 3, color: MIDNIGHT.tagline },
 });

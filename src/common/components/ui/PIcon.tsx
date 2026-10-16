@@ -44,6 +44,8 @@ const DEFS: Record<string, Def> = {
   },
   logout: { size: 18, stroke: 2, body: <><Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><Polyline points="16 17 21 12 16 7" /><Line x1="21" y1="12" x2="9" y2="12" /></> },
   close: { size: 16, stroke: 2.4, body: <><Line x1="18" y1="6" x2="6" y2="18" /><Line x1="6" y1="6" x2="18" y2="18" /></> },
+  lock: { size: 18, stroke: 2, body: <><Rect x="4" y="11" width="16" height="10" rx="2" /><Path d="M8 11V7a4 4 0 0 1 8 0v4" /></> },
+  refresh: { size: 18, stroke: 2, body: <><Path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><Path d="M21 3v5h-5" /></> },
 };
 
 export type PIconName = keyof typeof DEFS;

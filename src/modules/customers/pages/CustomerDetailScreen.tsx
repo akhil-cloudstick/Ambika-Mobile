@@ -76,6 +76,19 @@ type Tab = (typeof TABS)[number];
 
 const hasDate = (v?: string | null) => !!v && !v.startsWith("0001");
 
+// Whole years since a date of birth, or null when none is on file. Parsed by
+// parts (not `new Date(dob)`) so a UTC-midnight parse can't shift the
+// birthday by a day with the device timezone.
+const ageFromDob = (dob?: string): number | null => {
+  if (!hasDate(dob)) return null;
+  const [y, m, d] = dob!.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+  return age >= 0 ? age : null;
+};
+
 
 const maskPan = (pan: string) => (pan.length >= 5 ? `${pan.slice(0, 2)}${"×".repeat(pan.length - 5)}${pan.slice(-3)}` : pan);
 const isVerified = (s?: string) => (s ?? "").toLowerCase() === "verified";
@@ -189,7 +202,7 @@ type HeaderCardProps = { c: Customer };
 /** .cust-header-card — collapsible identity card. */
 function HeaderCard({ c }: HeaderCardProps) {
   const [open, setOpen] = useState(true);
-
+  const age = ageFromDob(c.dob);
 
   return (
     <View style={s.hc}>
@@ -216,6 +229,8 @@ function HeaderCard({ c }: HeaderCardProps) {
       {open ? (
         <View style={s.hcExpand}>
           <DetailRow first k="Address" v={c.address || "—"} />
+          <DetailRow k="Date of Birth" v={hasDate(c.dob) ? dmy(c.dob) : "—"} />
+          <DetailRow k="Age" v={age !== null ? `${age} years` : "—"} />
           <DetailRow k="Branch" v={c.branch?.name || "—"} />
           <DetailRow
             k="PAN"

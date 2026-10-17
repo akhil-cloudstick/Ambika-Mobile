@@ -7,6 +7,8 @@ export type Customer = {
   code: string;
   name: string;
   phone: string;
+  // ISO timestamp; Go's zero time ("0001-...") when not on file.
+  dob?: string;
   address: string;
   branchId: number;
   branch?: { id: number; name: string };

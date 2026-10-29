@@ -113,12 +113,18 @@ export function CollectPaymentSheet({ loan: l, visible, onClose }: CollectPaymen
           }}
         />
       </Field>
-      <FieldRow>
-        <Field label="Amount">
-          <Input keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="0" />
-        </Field>
-        <DateField label="Payment date" value={date} onChange={setDate} max={todayISO()} />
-      </FieldRow>
+      {/* Prefilled with what the chosen type settles, but reads as a field to type over. */}
+      <Field label="Amount (₹) — tap to edit">
+        <Input
+          keyboardType="decimal-pad"
+          value={amount}
+          onChangeText={setAmount}
+          placeholder="0"
+          selectTextOnFocus
+          style={{ fontSize: 22, fontWeight: "800", borderColor: C.brandMid, borderWidth: 1.5, paddingVertical: 12 }}
+        />
+      </Field>
+      <DateField label="Payment date" value={date} onChange={setDate} max={todayISO()} />
       <FieldRow>
         <Field label="Additional Charges (₹)">
           <Input keyboardType="decimal-pad" value={charge} onChangeText={setCharge} placeholder="e.g. late fee" />

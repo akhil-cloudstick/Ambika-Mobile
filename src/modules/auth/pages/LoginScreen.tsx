@@ -7,7 +7,6 @@ import { forgotPassword, resetPassword, verifyResetCode } from "@/common/service
 import { useTheme } from "@/common/theme/ThemeProvider";
 import { ThemedText } from "@/common/components/ui/ThemedText";
 import { Icon } from "@/common/components/ui/Icon";
-import { ConfirmSheet } from "@/common/components/ui";
 import { SecureNote } from "@/modules/auth/components/SecureNote";
 import { AuthLink } from "@/modules/auth/components/AuthLink";
 import { AuthError } from "@/modules/auth/components/AuthError";
@@ -42,7 +41,7 @@ type Phase = "login" | "forgot" | "otp" | "reset";
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
-  const { colors } = useTheme();
+  const { colors, businessName } = useTheme();
   const [stack, setStack] = useState<Phase[]>(["login"]);
   // Set after a successful password reset, so the sign-in page can say so.
   const [resetDone, setResetDone] = useState(false);
@@ -85,12 +84,7 @@ export default function LoginScreen() {
   // The business the connect screen (QR scan / typed code) stored — this
   // screen is only reachable once there is one. "Exit business" below
   // forgets it and returns to the scanner.
-  const { businessCode, exitBusiness } = useAuth();
-  const { businessName } = useTheme();
-
-  // Confirmed in the app's own sheet — a native Alert showed Android's
-  // stock dialog here.
-  const [confirmExit, setConfirmExit] = useState(false);
+  const { businessCode } = useAuth();
 
   async function handleSignIn() {
     Keyboard.dismiss();
@@ -381,22 +375,7 @@ export default function LoginScreen() {
         <AuthButton title="Sign in" onPress={handleSignIn} disabled={!identifier || !password} loading={loading} />
       </KeyboardAnchor>
 
-      <AuthLink label="Exit business" onPress={() => setConfirmExit(true)} />
-
       <SecureNote />
-
-      <ConfirmSheet
-        visible={confirmExit}
-        onClose={() => setConfirmExit(false)}
-        title="Exit business?"
-        message={`You'll need to scan ${businessName}'s QR code (or enter its business code) again to sign in.`}
-        confirmLabel="Exit business"
-        danger
-        onConfirm={() => {
-          setConfirmExit(false);
-          exitBusiness();
-        }}
-      />
     </AuthShell>
   );
 }

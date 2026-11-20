@@ -25,8 +25,6 @@ export function InvestorProfileSheet({ customerId, visible, onClose }: InvestorP
             { k: "Branch", v: v(i.branch?.name) },
             { k: "PAN", v: v(i.pan) },
             { k: "Aadhaar", v: i.aadhaarLast4 ? `XXXX XXXX ${i.aadhaarLast4}` : "—" },
-            { k: "Nominee", v: i.nomineeName ? `${i.nomineeName}${i.nomineeRelation ? ` (${i.nomineeRelation})` : ""}` : "—" },
-            { k: "Nominee phone", v: v(i.nomineePhone) },
             { k: "Bank account name", v: v(i.bankAccountName) },
             { k: "Bank account no.", v: v(i.bankAccountNumber) },
             { k: "IFSC", v: v(i.bankIfsc) },

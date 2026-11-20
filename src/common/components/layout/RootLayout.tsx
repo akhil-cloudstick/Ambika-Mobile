@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DefaultTheme, Slot, ThemeProvider as NavThemeProvider, useRouter, useSegments } from "expo-router";
-import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { queryClient } from "@/common/services/queryClient";
 import { useFonts } from "@expo-google-fonts/ibm-plex-sans/useFonts";
 import { IBMPlexSans_400Regular } from "@expo-google-fonts/ibm-plex-sans/400Regular";
 import { IBMPlexSans_500Medium } from "@expo-google-fonts/ibm-plex-sans/500Medium";
@@ -12,18 +13,24 @@ import { Cinzel_600SemiBold, Cinzel_700Bold } from "@expo-google-fonts/cinzel";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
-import { View, ActivityIndicator, AppState, type AppStateStatus, StatusBar as RNStatusBar, Platform } from "react-native";
+import { View, ActivityIndicator, AppState, Platform, type AppStateStatus } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ThemeProvider, useTheme } from "@/common/theme/ThemeProvider";
 import { SheetHost } from "@/common/components/ui/SheetHost";
 import { ToastHost } from "@/common/components/ui/ToastHost";
+import { TipHost } from "@/common/components/ui/TipHost";
 import { PrintProgressHost } from "@/common/components/ui/PrintProgressHost";
+import { CameraPermissionHost } from "@/common/components/ui/CameraPermission";
+import { FilePromptHost } from "@/common/components/ui/FilePrompt";
 import { KeyboardDoneBar } from "@/common/components/ui/KeyboardDoneBar";
 import { AnimatedSplash } from "@/common/components/ui/AnimatedSplash";
 import { AuthProvider, useAuth } from "@/common/providers/AuthProvider";
 import { colors } from "@/common/theme/colors";
+import * as ScreenOrientation from "expo-screen-orientation";
+import { COLUMN_HARD_MAX, IS_TABLET, MeasuredColumnWidth } from "@/common/theme/layout";
 import { useDismissKeyboardOnOutsideTouch } from "@/common/hooks/use-dismiss-keyboard-on-outside-touch";
 
 SplashScreen.preventAutoHideAsync();
@@ -37,8 +44,6 @@ SplashScreen.preventAutoHideAsync();
 // Password to Login, where the keyboard closing can stretch it out) shows
 // this app's own background instead of stock white. A no-op on iOS/web.
 SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
-
-const queryClient = new QueryClient();
 
 // Without this every navigator (the Tabs container, each module Stack's
 // card) falls back to React Navigation's stock light theme — a grey
@@ -70,30 +75,28 @@ AppState.addEventListener("change", (status: AppStateStatus) => {
 // the inset area explicitly, on top of every navigator, so it always matches
 // the theme. (`expo-status-bar`'s backgroundColor can't do this job any
 // more — it's a no-op under edge-to-edge.)
-// expo-status-bar's <StatusBar> dropped `backgroundColor`/`translucent`
-// props in this SDK (they're a no-op under enforced edge-to-edge anyway —
-// see StatusBarBackdrop's comment below), so on Android 14 and older (and
-// in Expo Go, where app.json's native androidStatusBar config never
-// applies) the OS still reserves an opaque, black-by-default system-bar
-// area unless told otherwise imperatively. This runs once, setting the
-// same translucent+transparent state app.json's `androidStatusBar` bakes
-// into the native build, so both paths agree everywhere.
-function useAndroidStatusBarTranslucency() {
-  useEffect(() => {
-    if (Platform.OS !== "android") return;
-    RNStatusBar.setTranslucent(true);
-    RNStatusBar.setBackgroundColor("transparent");
-  }, []);
+// Android tablets draw a system bar / taskbar (back, home, recents) across the bottom that the app can sit
+// underneath without the OS reporting its height as a safe-area inset. Every screen sizes its bottom space
+// (tab bar, lists, sheets, table area) from the bottom inset, so give it at least this much there and the
+// whole app rides above the bar. A larger reported inset is left alone; phones are untouched.
+const ANDROID_TABLET_NAV_MIN = 48;
+function SystemBarInsets({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const value = useMemo(
+    () => (Platform.OS === "android" && IS_TABLET && insets.bottom < ANDROID_TABLET_NAV_MIN ? { ...insets, bottom: ANDROID_TABLET_NAV_MIN } : insets),
+    [insets]
+  );
+  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
 }
-
 
 function RootNavigation() {
   const { employee, isLoading, businessCode } = useAuth();
   const { colors: themed } = useTheme();
   const segments = useSegments();
   const router = useRouter();
-  useAndroidStatusBarTranslucency();
   const dismissKeyboard = useDismissKeyboardOnOutsideTouch();
+  // The column's real width, measured from the layout (not the reported window size, which can lag a rotation).
+  const [columnWidth, setColumnWidth] = useState<number | null>(null);
 
   // Signed out with no business yet → the scanner (connect); signed out with
   // a business → that business's login; signed in → the dashboard. Connecting
@@ -133,6 +136,14 @@ function RootNavigation() {
     // Closes the keyboard on any touch outside the field being typed in —
     // see useDismissKeyboardOnOutsideTouch.
     <View style={{ flex: 1, backgroundColor: colors.bg }} {...dismissKeyboard}>
+      <View
+        style={{ flex: 1, width: "100%", maxWidth: segments[0] === "(auth)" ? 900 : COLUMN_HARD_MAX, alignSelf: "center" }}
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          setColumnWidth((o) => (o === w ? o : w));
+        }}
+      >
+      <MeasuredColumnWidth.Provider value={columnWidth}>
       {/* Every page header (and the auth brand panel) paints the hero
           gradient up behind the status bar, so its icons are light
           everywhere and no separate status-bar strip is drawn. */}
@@ -144,8 +155,13 @@ function RootNavigation() {
           the real screen bounds. See src/common/components/ui/SheetHost.tsx. */}
       <SheetHost />
       <ToastHost />
+      <TipHost />
       <PrintProgressHost />
+      <CameraPermissionHost />
+      <FilePromptHost />
       <KeyboardDoneBar />
+      </MeasuredColumnWidth.Provider>
+      </View>
     </View>
   );
 }
@@ -174,6 +190,11 @@ export default function RootLayout() {
   // paints in the same frame as everything else.
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
+  // Tablets rotate freely; phones stay portrait exactly as before.
+  useEffect(() => {
+    (IS_TABLET ? ScreenOrientation.unlockAsync() : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)).catch(() => {});
+  }, []);
+
   useEffect(() => {
     Asset.loadAsync([require("../../../../assets/ambika.png"), require("../../../../assets/splash-medallion.png")])
       .catch(() => {})
@@ -189,7 +210,9 @@ export default function RootLayout() {
         <ThemeProvider>
           <SplashGate loaded={fontsLoaded && assetsLoaded}>
             <AuthProvider>
-              <RootNavigation />
+              <SystemBarInsets>
+                <RootNavigation />
+              </SystemBarInsets>
             </AuthProvider>
           </SplashGate>
         </ThemeProvider>

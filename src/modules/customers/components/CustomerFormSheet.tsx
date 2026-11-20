@@ -1,13 +1,29 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
-import { C, DateField, Field, FieldRow, Input, PIcon, PrimaryButton, SectionTitle, Sheet, Txt } from "@/common/components/ui";
+import { AsyncSelect, C, DateField, Field, FieldRow, Input, PIcon, PrimaryButton, SectionTitle, Sheet, Txt, toast } from "@/common/components/ui";
+import { FieldErr } from "@/common/components/ErrorText";
+import { useShowBranch } from "@/common/hooks/use-branch-switch";
+import { listBranchesPage } from "@/modules/branches/services/branchService";
 import { UploadField } from "@/common/components/UploadField";
 import { useAuth } from "@/common/providers/AuthProvider";
 import { createCustomer, updateCustomer } from "@/modules/customers/services/customerService";
 import { type CustomerInput, type Customer } from "@/modules/customers/types/customer-types";
 import { ApiError } from "@/common/services/httpClient";
 import { todayISO } from "@/common/utils/format";
+
+// Same checks as web common/utils/kyc.ts.
+const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+const stripDigits = (v: string) => v.replace(/\d/g, "");
+// Live PAN check, per keystroke: names the first character out of order (5 letters, 4 digits, 1 letter).
+function panLiveError(value: string): string {
+  const v = value.toUpperCase();
+  for (let i = 0; i < v.length && i < 10; i++) {
+    const wantLetter = i < 5 || i === 9;
+    if (!(wantLetter ? /[A-Z]/.test(v[i]) : /\d/.test(v[i]))) return "Format: ABCDE1234F";
+  }
+  return "";
+}
 
 // Register / Edit Customer (prototype #register-customer-modal) — one sheet
 // for both. Same field set, validation and payload as the old
@@ -55,6 +71,10 @@ export function CustomerFormSheet({
   const qc = useQueryClient();
   const { employee } = useAuth();
   const editing = !!customer;
+  // Same rule as the web form: the Branch picker is for cross-branch roles on a multi-branch plan, and is
+  // required there (the app has no global branch selector).
+  const showBranch = useShowBranch();
+  const [branch, setBranch] = useState<{ id: number; name: string } | null>(null);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -79,6 +99,7 @@ export function CustomerFormSheet({
   const [place, setPlace] = useState("");
   const [pinCode, setPinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
 
   // Seed (edit) or clear (register) every time the sheet opens.
   useEffect(() => {
@@ -86,6 +107,7 @@ export function CustomerFormSheet({
     const c = customer;
     const x = (c ?? {}) as CustomerExtras;
     setName(c?.name ?? "");
+    setBranch(c?.branchId ? { id: c.branchId, name: c.branch?.name ?? "" } : null);
     setPhone(c?.phone ?? "");
     setAddress(c?.address ?? "");
     setPan(c?.pan ?? "");
@@ -106,11 +128,24 @@ export function CustomerFormSheet({
     setPinCode(x.pinCode ?? "");
     setShowMore(!!(x.age || x.fatherName || x.district || x.taluk || x.village || x.place || x.pinCode));
     setError(null);
-  }, [visible, customer]);
+    setTried(false);
+    // Seed only when the sheet opens or the record changes — not on every new object identity (would wipe typing).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, customer?.id]);
 
   const phoneOk = /^\d{10}$/.test(phone.trim());
   const aadhaarOk = !aadhaar || /^\d{12}$/.test(aadhaar);
-  const canSave = !!name.trim() && phoneOk && aadhaarOk;
+  const panOk = !pan.trim() || PAN_RE.test(pan.trim().toUpperCase());
+  const panLive = panLiveError(pan);
+  const nameOk = name.trim().length >= 3;
+  // A server message about one field is shown under that field, not at the bottom of the sheet.
+  const serverPanErr = error && /\bpan\b/i.test(error) ? error : null;
+  const serverAadhaarErr = !serverPanErr && error && /aadhaar/i.test(error) ? error : null;
+  const serverPhoneErr = !serverPanErr && !serverAadhaarErr && error && /^(?!.*nominee).*(phone|mobile)/i.test(error) ? error : null;
+  const bottomError = serverPanErr || serverAadhaarErr || serverPhoneErr ? null : error;
+  // Server messages that are not about a field are raised as a toast.
+  useEffect(() => { if (bottomError) toast.error(bottomError); }, [bottomError]);
+  const canSave = nameOk && phoneOk && aadhaarOk && panOk && (!showBranch || !!branch);
 
   const save = useMutation({
     mutationFn: () => {
@@ -118,7 +153,7 @@ export function CustomerFormSheet({
         name: name.trim(),
         phone: phone.trim(),
         address: address.trim() || undefined,
-        branchId: customer ? customer.branchId : employee!.branchId,
+        branchId: branch?.id ?? (customer ? customer.branchId : employee!.branchId),
         pan: pan.trim().toUpperCase() || undefined,
         aadhaar: aadhaar.trim() || undefined,
         nomineeName: nomineeName.trim() || undefined,
@@ -159,18 +194,34 @@ export function CustomerFormSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={editing ? "Edit Customer" : "Register Customer"} maxHeightPct={88}>
+      <SectionTitle flush>Personal Details</SectionTitle>
       <Field label="Full Name *">
-        <Input placeholder="Customer's full name" value={name} onChangeText={setName} />
+        <Input placeholder="Customer's full name" value={name} onChangeText={(t) => setName(stripDigits(t))} />
+        {(name.length > 0 || tried) && !nameOk ? <Txt style={{ fontSize: 11, color: C.red, marginTop: 4 }}>Enter the customer&apos;s full name (at least 3 characters).</Txt> : null}
       </Field>
       <Field label="Mobile Number *">
-        <Input placeholder="10-digit mobile number" keyboardType="number-pad" maxLength={10} value={phone} onChangeText={(t) => setPhone(digits(t))} />
+        <Input placeholder="10-digit mobile number" keyboardType="number-pad" maxLength={10} value={phone} onChangeText={(t) => { setPhone(digits(t)); setError(null); }} />
+        {serverPhoneErr ? <Txt style={{ fontSize: 11, color: C.red, marginTop: 4 }}>{serverPhoneErr}</Txt> : tried && !phoneOk ? <Txt style={{ fontSize: 11, color: C.red, marginTop: 4 }}>Enter a valid 10-digit mobile number.</Txt> : null}
       </Field>
+      {showBranch ? (
+        <AsyncSelect<{ id: number; name: string; code?: string }>
+          label="Branch *"
+          placeholder="Select branch…"
+          queryKey={["branches", "register-customer"]}
+          fetcher={async (q) => (await listBranchesPage({ q: q || undefined, active: true, limit: 20, offset: 0 })).items ?? []}
+          selectedLabel={branch?.name ?? ""}
+          onSelect={(b) => setBranch({ id: b.id, name: b.name })}
+          keyOf={(b) => b.id}
+          renderItem={(b) => ({ title: b.name, sub: b.code })}
+        />
+      ) : null}
+      <FieldErr m={tried && showBranch && !branch ? "Select a branch." : undefined} />
       <Field label="Address">
         <Input placeholder="Full address" value={address} onChangeText={setAddress} />
       </Field>
       <FieldRow>
         <Field label="PAN Number">
-          <Input placeholder="ABCDE1234F" autoCapitalize="characters" maxLength={10} value={pan} onChangeText={setPan} />
+          <Input placeholder="ABCDE1234F" autoCapitalize="characters" maxLength={10} value={pan} onChangeText={(t) => { setPan(t.toUpperCase().replace(/[^A-Z0-9]/g, "")); setError(null); }} />
         </Field>
         <Field label="Aadhaar Number">
           <Input
@@ -182,10 +233,13 @@ export function CustomerFormSheet({
           />
         </Field>
       </FieldRow>
+      {panLive ? <Txt style={{ fontSize: 11, color: C.red, marginTop: -6, marginBottom: 10 }}>{panLive}</Txt> : !panOk ? <Txt style={{ fontSize: 11, color: C.red, marginTop: -6, marginBottom: 10 }}>Please enter a valid PAN (e.g. ABCDE1234F).</Txt> : null}
+      {serverPanErr ? <Txt style={{ fontSize: 11, color: C.red, marginTop: -6, marginBottom: 10 }}>{serverPanErr}</Txt> : null}
       {!aadhaarOk ? <Txt style={{ fontSize: 11, color: C.red, marginTop: -6, marginBottom: 10 }}>Aadhaar must be 12 digits.</Txt> : null}
+      {serverAadhaarErr ? <Txt style={{ fontSize: 11, color: C.red, marginTop: -6, marginBottom: 10 }}>{serverAadhaarErr}</Txt> : null}
 
       <SectionTitle flush style={{ marginTop: 16 }}>
-        {editing ? "Documents" : "Documents (optional)"}
+        Documents
       </SectionTitle>
       <UploadField label="Customer Photograph" value={photoUrl} onChange={setPhotoUrl} allowPdf={false} emptyText="Tap to add photo" />
       <UploadField label="Identity Proof" value={identityProofUrl} onChange={setIdentityProofUrl} />
@@ -193,16 +247,16 @@ export function CustomerFormSheet({
       <UploadField label="Supporting KYC Document" value={kycDocumentUrl} onChange={setKycDocumentUrl} />
 
       <SectionTitle flush style={{ marginTop: 16 }}>
-        Nominee Information (optional)
+        Nominee (optional)
       </SectionTitle>
       <Field label="Nominee Name">
-        <Input placeholder="Full name" value={nomineeName} onChangeText={setNomineeName} />
+        <Input placeholder="Full name" value={nomineeName} onChangeText={(t) => setNomineeName(stripDigits(t))} />
       </Field>
       <FieldRow>
         <Field label="Relation">
-          <Input placeholder="e.g. Spouse, Son" value={nomineeRelation} onChangeText={setNomineeRelation} />
+          <Input placeholder="e.g. Spouse, Son" value={nomineeRelation} onChangeText={(t) => setNomineeRelation(stripDigits(t))} />
         </Field>
-        <Field label="Nominee Mobile">
+        <Field label="Nominee Mobile Number">
           <Input placeholder="10-digit number" keyboardType="number-pad" maxLength={10} value={nomineePhone} onChangeText={(t) => setNomineePhone(digits(t))} />
         </Field>
       </FieldRow>
@@ -215,11 +269,8 @@ export function CustomerFormSheet({
       </Pressable>
       {showMore ? (
         <>
-          <Field label="Age">
-            <Input placeholder="Age" keyboardType="number-pad" maxLength={3} value={age} onChangeText={(t) => setAge(digits(t))} />
-          </Field>
-          <Field label="Father's Name">
-            <Input placeholder="e.g. Ravi Varma" value={fatherName} onChangeText={setFatherName} />
+          <Field label="Guardian Name">
+            <Input placeholder="e.g. Ravi Varma" value={fatherName} onChangeText={(t) => setFatherName(stripDigits(t))} />
           </Field>
           <Field label="Age">
             <Input placeholder="e.g. 35" keyboardType="number-pad" maxLength={3} value={age} onChangeText={(t) => setAge(digits(t))} />
@@ -246,8 +297,7 @@ export function CustomerFormSheet({
         </>
       ) : null}
 
-      {error ? <Txt style={{ fontSize: 12, color: C.red, marginBottom: 10 }}>{error}</Txt> : null}
-      <PrimaryButton label={editing ? "Save Changes" : "Register Customer"} onPress={() => save.mutate()} loading={save.isPending} disabled={!canSave} />
+      <PrimaryButton label={editing ? "Save Changes" : "Register Customer"} onPress={() => (canSave ? save.mutate() : setTried(true))} loading={save.isPending} />
     </Sheet>
   );
 }

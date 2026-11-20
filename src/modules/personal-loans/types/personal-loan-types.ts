@@ -21,6 +21,8 @@ export type PersonalLoan = {
   interestValue: number;
   interestAmount: number;
   disbursedAmount: number;
+  // True when the customer got the full principal and owes principal + interest.
+  fullDisbursement?: boolean;
   frequency: Frequency;
   tenureCount: number;
   installmentAmount: number;
@@ -137,6 +139,17 @@ export type PersonalLoanApproval = {
   actorEmployeeId: number;
   actorRole: string;
   remarks: string;
+  createdAt: string;
+};
+
+export type PersonalLoanHistory = {
+  id: number;
+  personalLoanId: number;
+  event: "loan_created" | "penal_applied" | "loan_renewed";
+  detail: string;
+  amount: number;
+  relatedLoanId: number | null;
+  occurredAt: string;
   createdAt: string;
 };
 

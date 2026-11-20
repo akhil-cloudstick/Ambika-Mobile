@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, BackHandler, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onWindowSizeChange, useColumnWidth } from "@/common/theme/layout";
+import { Animated, BackHandler, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type HostInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { nextSheetId, sheetStore } from "./SheetHost";
+import { sheetLift } from "./sheetLift";
 import { C } from "./base";
 
 // Dropdown menu layer — the standard mobile dropdown: the field stays where
@@ -20,6 +22,11 @@ const EDGE = 8;
 // its first frame instead of waiting for a fresh native measure.
 let lastOrigin: { x: number; y: number } | null = null;
 let lastLayerH = 0;
+// A cached position from the other orientation would show the list in the wrong place for a frame.
+onWindowSizeChange(() => {
+  lastOrigin = null;
+  lastLayerH = 0;
+});
 
 // The list sits on its own layer at a fixed screen position, so it has to
 // be told when the form under it moves — a sheet/page scrolling (by hand, or
@@ -38,9 +45,15 @@ export function notifyUserScroll() {
   dragListeners.forEach((l) => l());
 }
 
+/** When the open list was last dragged (ms). A row checks it so a finger that went down on the
+ * row and then scrolled the list isn't taken as a tap on that row: on iOS (gesture-handler 3 at
+ * the app root) the row's press is no longer cancelled when the list starts scrolling, so the
+ * lift-off picked the row and closed the list instead of just scrolling it. */
+export const ListDragContext = createContext<{ lastDrag: () => number } | null>(null);
+
 /** Measures `ref` in window coordinates. */
 export function useAnchor() {
-  const ref = useRef<View>(null);
+  const ref = useRef<HostInstance>(null);
   const measure = useCallback((cb: (a: Anchor) => void) => {
     const node = ref.current;
     if (!node) return;
@@ -57,6 +70,7 @@ type LayerProps = {
   minWidth: number;
   header?: React.ReactNode;
   awaitKeyboard?: boolean;
+  openUp?: boolean;
   children: React.ReactNode;
 };
 
@@ -68,11 +82,16 @@ function Layer({
   minWidth,
   header,
   awaitKeyboard,
+  openUp,
   children,
 }: LayerProps) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  const [kbTop, setKbTop] = useState<number | null>(null);
+  const colW = useColumnWidth();
+  // Where the keyboard's top edge is, or null when it's down. Read from the keyboard as it is now:
+  // on iOS its "will show" event fires before this list exists (it opens with or after the
+  // keyboard), so starting from null let the list run down behind the keyboard.
+  const [kbTop, setKbTop] = useState<number | null>(() => (Keyboard.isVisible() ? (Keyboard.metrics()?.screenY ?? null) : null));
   // Natural (unclipped) size of the list: fixed header + scroll content.
   const [headH, setHeadH] = useState(0);
   const [contentH, setContentH] = useState(0);
@@ -82,9 +101,11 @@ function Layer({
   // up) doesn't always share the overlay's origin — the list then landed
   // over the field. Measuring the layer the same way and subtracting keeps
   // both in one coordinate space.
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<HostInstance>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(lastOrigin);
   const [layerH, setLayerH] = useState(lastLayerH);
+  // Android, sheet lifted for the keyboard: how much of that lift the measured field position is missing (null: not known yet).
+  const [liftFix, setLiftFix] = useState<number | null>(Platform.OS === "android" && sheetLift.value > 0 ? null : 0);
   const measureOrigin = useCallback(() => {
     rootRef.current?.measureInWindow((x, y, _w, lh) => {
       lastOrigin = { x, y };
@@ -93,13 +114,27 @@ function Layer({
         setLayerH((v) => (v === lh ? v : lh));
       }
       setOrigin((o) => (o && o.x === x && o.y === y ? o : { x, y }));
+      if (Platform.OS === "android" && sheetLift.value > 0 && sheetLift.probe) sheetLift.probe(setLiftFix);
+      else setLiftFix(0);
     });
   }, []);
   useEffect(measureOrigin, [anchor, measureOrigin]);
+  const dragAt = useRef(0);
+  const dragCtx = useMemo(() => ({ lastDrag: () => dragAt.current }), []);
+  // A finger on the list (and for a moment after it lifts). While it's there, a "the form behind
+  // started scrolling" signal is that same finger — on iOS a drag on the list can also start the
+  // sheet's scroll view under it — so it must not close the list.
+  const touching = useRef(false);
+  const touchEndAt = useRef(0);
   const cbRef = useRef({ onClose, onRemeasure });
   useEffect(() => {
     cbRef.current = { onClose, onRemeasure };
   });
+  // Rotating / resizing while a list is open: re-measure the layer and the field it hangs from.
+  useEffect(() => {
+    measureOrigin();
+    cbRef.current.onRemeasure?.();
+  }, [win.width, win.height, measureOrigin]);
 
   useEffect(() => {
     let frame: number | null = null;
@@ -111,7 +146,11 @@ function Layer({
       });
     };
     shiftListeners.add(onShift);
-    const onDrag = () => cbRef.current.onClose();
+    const onDrag = () => {
+      const now = Date.now();
+      if (touching.current || now - touchEndAt.current < 300 || now - dragAt.current < 300) return;
+      cbRef.current.onClose();
+    };
     dragListeners.add(onDrag);
     return () => {
       shiftListeners.delete(onShift);
@@ -167,6 +206,17 @@ function Layer({
       setKbTop(null);
       settle();
     });
+    // iOS: also take the "did" events — they still arrive when the list opened after the "will"
+    // event had already fired (keyboard opening with a typeable field, or closing as a plain
+    // dropdown dismisses it), so the list always learns where the keyboard ended up.
+    const didShow = Platform.OS === "ios" ? Keyboard.addListener("keyboardDidShow", (e) => setKbTop(e.endCoordinates.screenY)) : null;
+    const didHide =
+      Platform.OS === "ios"
+        ? Keyboard.addListener("keyboardDidHide", () => {
+            setKbTop(null);
+            settle();
+          })
+        : null;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       cbRef.current.onClose();
       return true;
@@ -175,6 +225,8 @@ function Layer({
       timers.forEach(clearTimeout);
       show.remove();
       hide.remove();
+      didShow?.remove();
+      didHide?.remove();
       back.remove();
     };
   }, []);
@@ -182,23 +234,27 @@ function Layer({
   const oy = origin?.y ?? 0;
   const ox = origin?.x ?? 0;
   // Field and keyboard edge, relative to this layer.
-  const fy = anchor.y - oy;
+  const fy = anchor.y - oy - (liftFix ?? 0);
   const fx = anchor.x - ox;
   const topLimit = insets.top + EDGE;
-  const bottomLimit = (kbTop != null ? Math.min(kbTop, win.height) : win.height - insets.bottom) - EDGE;
-  const width = Math.min(Math.max(anchor.w, minWidth), win.width - EDGE * 2);
-  const left = Math.min(Math.max(fx, EDGE), win.width - width - EDGE);
+  // The layer covers the window, so its measured height is the real one (the reported window height can lag a rotation).
+  const winH = layerH > 0 ? layerH : win.height;
+  const bottomLimit = (kbTop != null ? Math.min(kbTop, winH) : winH - insets.bottom) - EDGE;
+  const width = Math.min(Math.max(anchor.w, minWidth), colW - EDGE * 2);
+  const left = Math.min(Math.max(fx, EDGE), colW - width - EDGE);
 
   const below = bottomLimit - (fy + anchor.h + GAP);
   const above = fy - GAP - topLimit;
   // When even a full-height list fits below the field, it opens below
   // right away. Only near the bottom of the screen does it wait one layout
   // pass for its real height to decide between below and above.
-  const fitsBelow = below >= maxHeight;
-  const up = !fitsBelow && h > 0 && Math.min(h, maxHeight) > below && above > below;
+  // openUp: a field low on a bottom sheet opens its list above itself (when there's room there), so the list
+  // never runs out of room below and the sheet never has to grow to make space.
+  const fitsBelow = !openUp && below >= maxHeight;
+  const up = openUp ? above > 120 || above > below : !fitsBelow && h > 0 && Math.min(h, maxHeight) > below && above > below;
   const room = Math.max(0, up ? above : below);
   const cap = Math.min(maxHeight, room);
-  const ready = !kbWait && !!origin && (fitsBelow || h > 0) && (!up || layerH > 0);
+  const ready = !kbWait && !!origin && liftFix !== null && (fitsBelow || h > 0) && (!up || layerH > 0);
   // Above the field it's pinned by its bottom edge, so it needs no height.
   const place = up ? { bottom: layerH - (fy - GAP) } : { top: fy + anchor.h + GAP };
 
@@ -213,8 +269,26 @@ function Layer({
     <View ref={rootRef} collapsable={false} onLayout={measureOrigin} style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {/* Closes on touch-down, so starting to scroll the form behind also
           closes the list instead of the list staying put while it moves. */}
-      <Pressable style={StyleSheet.absoluteFill} onPressIn={onClose} accessibilityLabel="Close list" />
+      {/* Closes on a TAP outside the list. It used to close on touch-down, so a scroll that
+          started even slightly outside a short list closed it at once. The form behind can't
+          be scrolled while the list is open anyway: this layer covers it. */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityLabel="Close list"
+      />
       <Animated.View
+        onTouchStart={() => {
+          touching.current = true;
+        }}
+        onTouchEnd={() => {
+          touching.current = false;
+          touchEndAt.current = Date.now();
+        }}
+        onTouchCancel={() => {
+          touching.current = false;
+          touchEndAt.current = Date.now();
+        }}
         style={[
           s.panel,
           place,
@@ -230,12 +304,19 @@ function Layer({
         {header ? <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>{header}</View> : null}
         <ScrollView
           style={{ flexShrink: 1 }}
-          keyboardShouldPersistTaps="handled"
+          // "always": touching or scrolling the list never takes focus from the field it belongs
+          // to. With "handled", on iOS a second drag on the list (one that didn't register as a
+          // scroll yet) blurred a search dropdown's text box on lift-off — and the dropdown closes
+          // on blur. A pick still closes the list and keyboard itself (AsyncSelect / ComboInput close()).
+          keyboardShouldPersistTaps="always"
           nestedScrollEnabled
           showsVerticalScrollIndicator={contentH + headH + 10 > cap}
           onContentSizeChange={(_, ch) => setContentH(Math.max(1, ch))}
+          onScrollBeginDrag={() => {
+            dragAt.current = Date.now();
+          }}
         >
-          {children}
+          <ListDragContext.Provider value={dragCtx}>{children}</ListDragContext.Provider>
         </ScrollView>
       </Animated.View>
     </View>
@@ -252,6 +333,8 @@ type PopoverProps = {
   header?: React.ReactNode;
   /** The field opens the keyboard (typeable dropdown): wait for it. */
   awaitKeyboard?: boolean;
+  /** Open above the field whenever there is room there (a field low on a bottom sheet), instead of below it. */
+  openUp?: boolean;
   children: React.ReactNode;
 };
 
@@ -265,6 +348,7 @@ export function Popover({
   minWidth = 140,
   header,
   awaitKeyboard,
+  openUp,
   children,
 }: PopoverProps) {
   const [id] = useState(nextSheetId);
@@ -278,7 +362,7 @@ export function Popover({
     }
     sheetStore.set(
       id,
-      <Layer anchor={anchor} onClose={onClose} onRemeasure={onRemeasure} maxHeight={maxHeight} minWidth={minWidth} header={header} awaitKeyboard={awaitKeyboard}>
+      <Layer anchor={anchor} onClose={onClose} onRemeasure={onRemeasure} maxHeight={maxHeight} minWidth={minWidth} header={header} awaitKeyboard={awaitKeyboard} openUp={openUp}>
         {children}
       </Layer>
     );

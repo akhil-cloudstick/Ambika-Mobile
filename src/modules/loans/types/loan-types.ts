@@ -103,6 +103,22 @@ export type BankPledgeRecord = {
   // voidBankPledge() cancelled a mis-recorded pledge (see src/modules/bank-pledges/services/bankPledgeService.ts).
   voidReason?: string;
   voidedAt?: string | null;
+  // Ornaments this pledge covers; empty/absent = the whole loan's gold.
+  ornamentIds?: number[] | null;
+  pledgedGrossWeight?: number;
+  pledgedNetWeight?: number;
+  // Cash lines the pledge / its release booked (edit form + preview).
+  cashAmount?: number;
+  upiAmount?: number;
+  bankTransferAmount?: number;
+  receivedBankId?: number | null;
+  releaseCashAmount?: number;
+  releaseUpiAmount?: number;
+  releaseBankTransferAmount?: number;
+  releaseBankId?: number | null;
+  // Display-only; the contract adapter leaves this key snake_case.
+  ornamentNames?: string[];
+  ornament_names?: string[];
 };
 
 // backend/internal/loan/model.go's LoanRequest (523+) — Extension or Release.
@@ -202,6 +218,8 @@ export type Loan = {
   // principal − serviceChargeAmount at disbursement.
   serviceChargeMode?: string;
   serviceChargeAmount?: number;
+  serviceChargeType?: string;
+  serviceChargeValue?: number;
   // The scheme terms frozen onto the loan.
   schemePenalRate?: number;
   schemeInterestMethod?: string;
@@ -260,6 +278,11 @@ export type Loan = {
   // "sign_initiated", "sign_complete", or "failed".
   indemnityBondSignStatus?: string;
   indemnityBondSignedUrl?: string;
+  // Pledge slip eSign (GML) — the adapter leaves these snake_case, so read either spelling.
+  pledgeSlipSignStatus?: string;
+  pledgeSlipSignedUrl?: string;
+  pledge_slip_sign_status?: string;
+  pledge_slip_signed_url?: string;
 };
 
 // One top-up on a loan — mirrors web loanService.ts's LoanTopUpView
@@ -328,6 +351,8 @@ export type OrnamentRequestInput = {
   deductionWeight?: number;
   quantity?: number;
   remarks?: string;
+  /** Photo URLs attached when the ornament is added. */
+  images?: string[];
 };
 // --- Sanction-chain approvals (backend/internal/loan/handler.go's Approve/
 // ListApprovals, POST/GET /loans/:id/approve|approvals) ---------------------
@@ -346,7 +371,21 @@ export type SanctionStage = string;
 // go through addOrnament/updateOrnament/deleteOrnament above, one at a
 // time, not through this. -------------------------------------------------
 
-export type UpdateLoanInput = { schemeId?: number; principalAmount?: number };
+export type UpdateLoanInput = {
+  schemeId?: number;
+  principalAmount?: number;
+  /** How the service charge is taken; undefined keeps the loan's (a new scheme brings its own unless this is set). */
+  serviceChargeMode?: "WithheldFromPayout" | "AddedToPrincipal";
+  /** The loan's opening date (YYYY-MM-DD); undefined leaves it. The due date and interest follow it. */
+  openedDate?: string;
+  /** undefined leaves it alone; "" clears it. */
+  overallPhotoUrl?: string;
+  /** undefined leaves it alone; "" clears it (max 2000 chars). */
+  additionalInfo?: string;
+  /** Cross-branch roles only (Branch_Management.can_view_all_branches). */
+  branchId?: number;
+  lockerId?: number;
+};
 // --- Indemnity bond Aadhaar eSign (Setu) ------------------------------------
 // Mirrors src/modules/loans/services/loanService.ts's
 // startIndemnityBondEsign/checkIndemnityBondEsign exactly — same backend
@@ -383,6 +422,8 @@ export type LoanLedgerEntry = {
   amount: number;
   balance: number | null;
   note?: string;
+  /** The auction behind an auction-sale / auction-surplus row (its settlement remarks live here). */
+  auction?: { surplusDisposition?: string; surplusRemarks?: string };
 };
 
 // --- Saved loan drafts (backend /loans/drafts) — a half-entered New Loan kept per employee. ---

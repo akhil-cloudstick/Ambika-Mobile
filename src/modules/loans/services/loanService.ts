@@ -17,12 +17,14 @@ export function listLoansPage(params: {
   servicing?: string; // due_soon | overdue | defaulted (read-time classifications)
   branchId?: number | string; // comma-joined for several
   customerId?: number | string;
-  schemeId?: number;
+  schemeId?: number | string;
   from?: string; // "YYYY-MM-DD", bounds openedDate (inclusive)
   to?: string; // "YYYY-MM-DD", bounds openedDate (inclusive)
   // Auction case buckets, computed server-side (replaces the old on-phone
   // isDefaulted filter): eligible | defaulted | auctioned_balance_due.
   auctionCase?: string;
+  auction_case?: string; // all | eligible | defaulted | auctioned_balance_due (snake_case as the backend reads it)
+  auction_stage?: string; // comma-joined auction stages (sent snake_case as the backend reads it)
   bankPledgeStatus?: string;
   excludeBankPledged?: boolean;
   limit: number;
@@ -55,7 +57,7 @@ export function listLoanRiskAssessmentPage(params: {
   q?: string;
   status?: string;
   servicing?: string; // due_soon | overdue | defaulted
-  riskLevel?: LoanRiskLevel;
+  riskLevel?: string; // one level or a comma-separated list
   from?: string; // "YYYY-MM-DD", bounds openedDate
   to?: string;
   limit: number;
@@ -159,6 +161,8 @@ export function listLoanRequestsPage(params: {
   q?: string;
   type?: string;
   status?: string;
+  from?: string;
+  to?: string;
   loanId?: number;
   limit: number;
   offset: number;
@@ -341,4 +345,136 @@ export function listDrafts() {
 
 export function deleteDraft(draftId: number) {
   return apiRequest<void>(`/loans/drafts/${draftId}`, { method: "DELETE" });
+}
+
+// --- Edit Loan on a disbursed loan: dry-run preview + save with the chosen flags (mirrors web previewLoanEdit /
+// updateLoan's adjustFollowing / reversePacket / restorePartialRelease). The contract adapter does not rename
+// these keys, so they are spelled snake_case here and the response is read in either spelling.
+export type LoanEditFollowing = { id: number; paidOn: string; type?: string; reference?: string; current: number; suggested: number; needsChange?: boolean };
+export type LoanEditDependent = { kind: "packet" | "partial_release"; description: string; current: string; suggested: string; warning?: string };
+export type LoanEditInterestChange = { on: string; interestBefore: number; interestAfter: number; penalBefore: number; penalAfter: number };
+export type LoanEditPreview = { following: LoanEditFollowing[]; dependents: LoanEditDependent[]; interestChanges: LoanEditInterestChange[] };
+export type LoanEditFlags = {
+  adjustFollowing?: { id: number; amount: number }[];
+  reversePacket?: boolean;
+  restorePartialRelease?: boolean;
+};
+
+const editBody = (input: UpdateLoanInput, flags?: LoanEditFlags) => {
+  const { overallPhotoUrl, additionalInfo, branchId, lockerId, serviceChargeMode, ...core } = input;
+  return {
+  ...core,
+  ...(serviceChargeMode !== undefined ? { service_charge_mode: serviceChargeMode } : {}),
+  ...(overallPhotoUrl !== undefined ? { overall_photo_url: overallPhotoUrl } : {}),
+  ...(additionalInfo !== undefined ? { additional_info: additionalInfo } : {}),
+  ...(branchId !== undefined ? { branch_id: branchId } : {}),
+  ...(lockerId !== undefined ? { locker_id: lockerId } : {}),
+  ...(flags?.adjustFollowing?.length ? { adjust_following: flags.adjustFollowing } : {}),
+  ...(flags?.reversePacket ? { reverse_packet: true } : {}),
+  ...(flags?.restorePartialRelease ? { restore_partial_release: true } : {}),
+  };
+};
+
+export async function previewLoanEdit(loanId: number, input: UpdateLoanInput): Promise<LoanEditPreview> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const r: any = await apiRequest<unknown>(`/loans/${loanId}?dry_run=true`, { method: "PATCH", body: editBody(input) });
+  return {
+    following: (r?.following ?? []).map((f: any) => ({ ...f, paidOn: f.paidOn ?? f.paid_on, needsChange: f.needsChange ?? f.needs_change })),
+    dependents: r?.dependents ?? [],
+    interestChanges: (r?.interestChanges ?? r?.interest_changes ?? []).map((c: any) => ({
+      on: c.on,
+      interestBefore: c.interestBefore ?? c.interest_before ?? 0,
+      interestAfter: c.interestAfter ?? c.interest_after ?? 0,
+      penalBefore: c.penalBefore ?? c.penal_before ?? 0,
+      penalAfter: c.penalAfter ?? c.penal_after ?? 0,
+    })),
+  };
+}
+
+export function updateLoanWithFlags(loanId: number, input: UpdateLoanInput, flags?: LoanEditFlags) {
+  return apiRequest<Loan>(`/loans/${loanId}`, { method: "PATCH", body: editBody(input, flags) });
+}
+
+// --- Bank pledge edit / delete, sanction edit, release record, pledge-slip eSign (mirrors web loanService.ts) ---
+export type EditBankPledgeInput = {
+  bankId?: number;
+  bankName?: string;
+  pledgedAmount?: number;
+  pledgeDate?: string;
+  bankPledgeDueDate?: string; // "" clears it
+  bankInterestRate?: number;
+  referenceNumber?: string;
+  cashTreatment?: "CashIn" | "RecordOnly";
+  cashAmount?: number;
+  upiAmount?: number;
+  bankTransferAmount?: number;
+  receivedBankId?: number;
+  releaseDate?: string;
+  releaseCashAmount?: number;
+  releaseUpiAmount?: number;
+  releaseBankTransferAmount?: number;
+  releaseBankId?: number;
+};
+export type BankPledgeEditPreview = { before: import("@/modules/loans/types/loan-types").BankPledgeRecord; after: import("@/modules/loans/types/loan-types").BankPledgeRecord | null; dryRun: boolean };
+
+export function editBankPledge(loanId: number, pledgeId: number, input: EditBankPledgeInput, dryRun = false) {
+  return apiRequest<BankPledgeEditPreview>(`/loans/${loanId}/bank-pledge/${pledgeId}${dryRun ? "?dry_run=true" : ""}`, { method: "PATCH", body: input });
+}
+export function deleteBankPledge(loanId: number, pledgeId: number, dryRun = false) {
+  return apiRequest<BankPledgeEditPreview>(`/loans/${loanId}/bank-pledge/${pledgeId}${dryRun ? "?dry_run=true" : ""}`, { method: "DELETE" });
+}
+
+export type SanctionEditDependent = { kind: string; description: string; current: string; suggested: string; warning?: string };
+export type SanctionEditPreview = {
+  before: { principal: number; interest: number; penalInterest: number; total: number; status: string };
+  after: { principal: number; interest: number; penalInterest: number; total: number; status: string };
+  following?: LoanEditFollowing[];
+  dependents?: SanctionEditDependent[];
+};
+export type EditLoanDisbursementInput = {
+  disbursedOn?: string;
+  dueDate?: string;
+  sanctionedAmount?: number;
+  serviceCharge?: number;
+  cashAmount?: number;
+  upiAmount?: number;
+  bankTransferAmount?: number;
+  bankId?: number;
+  reversePacket?: boolean;
+  restorePartialRelease?: boolean;
+  adjustFollowing?: { id: number; amount: number }[];
+};
+export function editLoanDisbursement(loanId: number, input: EditLoanDisbursementInput, dryRun = false) {
+  const { adjustFollowing, restorePartialRelease, ...rest } = input;
+  const body = { ...rest, ...(adjustFollowing ? { adjust_following: adjustFollowing } : {}), ...(restorePartialRelease ? { restore_partial_release: true } : {}) };
+  return apiRequest<SanctionEditPreview>(`/loans/${loanId}/disbursement${dryRun ? "?dry_run=true" : ""}`, { method: "PATCH", body });
+}
+
+export function editReleaseRecord(requestId: number, input: { requestedAt?: string; remarks?: string; verificationNotes?: string }) {
+  return apiRequest<unknown>(`/loans/requests/${requestId}/release-record`, { method: "PATCH", body: input });
+}
+export function deleteReleaseRecord(requestId: number) {
+  return apiRequest<unknown>(`/loans/requests/${requestId}/release-record`, { method: "DELETE" });
+}
+
+export function startPledgeSlipEsign(loanId: number, redirectUrl: string, deliverBy: BondDeliverBy = "open") {
+  return apiRequest<IndemnityBondEsignStart>(`/loans/${loanId}/indemnity-bond/esign/start`, { method: "POST", body: { document: "slip", redirectUrl, deliverBy } });
+}
+export function checkPledgeSlipEsign(loanId: number) {
+  return apiRequest<IndemnityBondEsignCheck>(`/loans/${loanId}/indemnity-bond/esign/status`, { params: { document: "slip" } });
+}
+
+/** Mirrors web loanDisplayStatus: one status — Defaulted / Overdue / Due Soon / Active / Closure Requested / ... */
+export function loanDisplayStatus(l: Loan): string {
+  switch (l.status) {
+    case "Active": case "Due Soon": case "Overdue": case "Auction Eligible": break;
+    default: return l.status;
+  }
+  const outstanding = l.totalOutstandingBalance ?? l.outstandingAmount ?? 0;
+  if (outstanding <= 0.01) return "Closure Requested";
+  if (l.status === "Auction Eligible") return l.status;
+  if (l.isDefaulted) return "Defaulted";
+  if (l.isOverdue) return (l.outstandingInterest ?? 0) > 0.01 || (l.outstandingPenalInterest ?? 0) > 0.01 ? "Overdue" : "Active";
+  if (l.isDueSoon) return "Due Soon";
+  return "Active";
 }

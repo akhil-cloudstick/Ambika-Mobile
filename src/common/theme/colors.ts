@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 
 // Staff app palette — EXACTLY the web app's Ambika theme: every value below
 // is copied from frontend/product/styles/app.css ":root" (and its sidebar
@@ -64,3 +65,8 @@ export function statusColors(tone: StatusTone, c: Colors = colors): { fg: string
       return { fg: c.muted, bg: c.brandFaint };
   }
 }
+
+// Text-selection highlight. Android paints the highlight in exactly this colour behind the text, so it gets the pale
+// gold tint that dark text stays legible on. iOS uses this colour as the tint for the caret and handles and fades the
+// highlight itself, so it keeps the deep gold (a pale tint would make the caret all but invisible).
+export const SELECTION_COLOR = Platform.OS === "ios" ? colors.brandDeep : colors.brandPale;

@@ -1,6 +1,8 @@
 import React, { createContext, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, BackHandler, Easing, Keyboard, LayoutAnimation, Platform, Pressable, View, StyleSheet, useWindowDimensions, type KeyboardEvent } from "react-native";
-import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
+import { Animated, BackHandler, Easing, Keyboard, Platform, Pressable, View, StyleSheet, useWindowDimensions, type HostInstance, type KeyboardEvent } from "react-native";
+import { sheetLift } from "./sheetLift";
+import { IS_TABLET, onWindowSizeChange } from "@/common/theme/layout";
+import { Gesture, GestureDetector, type LegacyPanGesture } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/common/theme/colors";
 import { nextSheetId, sheetStore } from "./SheetHost";
@@ -31,17 +33,23 @@ function createScrollLock(): ScrollLock {
   };
 }
 
-type SheetScrollCtx = { pan: PanGesture; onScroll: (y: number) => void; lock: ScrollLock };
+type SheetScrollCtx = { pan: LegacyPanGesture; onScroll: (y: number) => void; lock: ScrollLock };
 export const SheetScrollContext = createContext<SheetScrollCtx | null>(null);
 
 // Tallest overlay height seen (the full window) — see the keyboard lift below.
 let fullOverlayH = 0;
+// The window height is the other one after a rotation, so the running maximum starts over.
+onWindowSizeChange(() => {
+  fullOverlayH = 0;
+});
 
 type BottomSheetModalProps = {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
   maxHeightPct?: number;
+  /** Fixed height (= maxHeightPct) instead of sizing to content, so the sheet never resizes with its data. */
+  fixedHeight?: boolean;
   dragToClose?: boolean;
   /** Prototype sheet styling (.modal-card.sheet-bottom): white card, 24
    * radius, no side padding — the content lays out its own head/body. */
@@ -55,6 +63,7 @@ export function BottomSheetModal({
   onClose,
   children,
   maxHeightPct = 88,
+  fixedHeight = false,
   dragToClose = true,
   bare = false,
 }: BottomSheetModalProps) {
@@ -83,6 +92,10 @@ export function BottomSheetModal({
   // close mid-way and whose short distance then sprang the sheet back open.
   const closing = useRef(false);
   const [scrollLock] = useState(createScrollLock);
+  // A swipe that starts while the keyboard is up only dismisses the keyboard
+  // (the sheet stays put); a second swipe then closes the sheet.
+  const kbUpRef = useRef(false);
+  const kbSwipe = useRef(false);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
 
@@ -119,13 +132,18 @@ export function BottomSheetModal({
         .failOffsetX([-24, 24])
         .onStart(() => {
           if (closing.current) return;
+          kbSwipe.current = kbUpRef.current;
+          if (kbSwipe.current) {
+            Keyboard.dismiss();
+            return;
+          }
           // Take over from an open/spring-back still in flight rather than
           // fighting it frame by frame.
           translateY.stopAnimation();
           dragBase.current = scrollY.current <= 1 ? 0 : null;
         })
         .onUpdate((e) => {
-          if (closing.current) return;
+          if (closing.current || kbSwipe.current) return;
           if (dragBase.current === null) {
             if (scrollY.current > 1) return;
             dragBase.current = e.translationY;
@@ -149,6 +167,10 @@ export function BottomSheetModal({
         })
         .onEnd((e) => {
           if (closing.current) return;
+          if (kbSwipe.current) {
+            kbSwipe.current = false;
+            return;
+          }
           const dist = dragBase.current === null ? 0 : e.translationY - dragBase.current;
           dragBase.current = 0;
           // A quarter of a short sheet's height is enough; a tall one still
@@ -233,6 +255,7 @@ export function BottomSheetModal({
   };
 
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  kbUpRef.current = keyboardHeight > 0;
   // Some Android devices resize the whole window for the keyboard (the
   // overlay shrinks by the keyboard's height); others draw edge-to-edge and
   // leave it full height. Lifting the sheet by the full keyboard height on a
@@ -248,28 +271,91 @@ export function BottomSheetModal({
   };
   const fullH = { current: fullOverlayH };
   const resizedBy = keyboardHeight && overlayH ? Math.max(0, fullOverlayH - overlayH) : 0;
-  const lift = Math.max(0, keyboardHeight - resizedBy);
+  // Android: the lift is measured directly (how far the overlay's bottom edge
+  // sits below the keyboard's top), set in the same render as keyboardHeight.
+  // The old "keyboard height minus how much the window shrank" maths briefly
+  // counted the keyboard twice when the keyboard event landed before the
+  // overlay's resize layout — a visible gap above the keyboard that then
+  // snapped shut.
+  const [androidLift, setAndroidLift] = useState(0);
+  const overlayRef = useRef<HostInstance>(null);
+  const sheetRef = useRef<HostInstance>(null);
+  const lift = Platform.OS === "ios" ? Math.max(0, keyboardHeight - resizedBy) : androidLift;
   const availH = overlayH || win.height;
+  // How far the keyboard has pushed the sheet up (negative), animated natively.
+  const kbAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!visible) return;
-    // iOS: follow the keyboard as it moves (Will events + the keyboard's own
-    // curve) instead of jumping once it has finished animating.
+    // The sheet rides the keyboard on the native thread: a transform that animates over the keyboard's own
+    // duration (iOS follows its curve). It used to animate the layout (LayoutAnimation) and re-render the whole
+    // sheet on each step, which is what made it blocky and late.
     const ios = Platform.OS === "ios";
-    const animate = (e: KeyboardEvent) => {
-      if (ios && e.duration) LayoutAnimation.configureNext({ duration: e.duration, update: { type: LayoutAnimation.Types.keyboard } });
+    const slide = (to: number, e: KeyboardEvent, fallback: number) => {
+      kbAnim.stopAnimation();
+      Animated.timing(kbAnim, { toValue: to, duration: e.duration || fallback, easing: KB_EASE, useNativeDriver: true }).start();
     };
+    let raf = 0;
     const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) => {
-      animate(e);
-      setKeyboardHeight(e.endCoordinates.height);
+      if (ios) {
+        setKeyboardHeight(e.endCoordinates.height);
+        slide(-e.endCoordinates.height, e, 250);
+        return;
+      }
+      // Let a window resize (if this device does one) lay out first, then measure.
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const finish = (l: number) => {
+          sheetLift.value = l;
+          setAndroidLift(l);
+          setKeyboardHeight(e.endCoordinates.height);
+          slide(-l, e, 200);
+        };
+        const node = overlayRef.current;
+        if (!node) return finish(0);
+        node.measureInWindow((_x, _y, _w, h) => {
+          const lift = Math.max(0, Math.round(_y + h - e.endCoordinates.screenY));
+          // A little extra clearance: tablet keyboards carry a toolbar row (and the system bar) the reported
+          // top edge does not include, which left the footer buttons touching / under the keyboard.
+          finish(lift > 0 ? lift + KB_CLEARANCE : 0);
+        });
+      });
     });
     const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", (e) => {
-      animate(e);
+      cancelAnimationFrame(raf);
+      sheetLift.value = 0;
+      setAndroidLift(0);
       setKeyboardHeight(0);
+      slide(0, e, 200);
     });
     return () => {
+      cancelAnimationFrame(raf);
       show.remove();
       hide.remove();
+      kbAnim.setValue(0);
+      sheetLift.value = 0;
+      setAndroidLift(0);
       setKeyboardHeight(0);
+    };
+  }, [visible]);
+
+  // Lets a dropdown work out whether its field's measured position already includes this sheet's keyboard lift.
+  useEffect(() => {
+    if (!visible) return;
+    const probe = (done: (missing: number) => void) => {
+      const sheet = sheetRef.current;
+      const overlay = overlayRef.current;
+      const lift = sheetLift.value;
+      if (!sheet || !overlay || lift <= 0) return done(0);
+      overlay.measureInWindow((_ox, oy, _ow, oh) => {
+        sheet.measureInWindow((_sx, sy) => {
+          const resting = oy + oh - sheetH.current;
+          done(Math.abs(sy - (resting - lift)) < Math.abs(sy - resting) ? 0 : lift);
+        });
+      });
+    };
+    sheetLift.probe = probe;
+    return () => {
+      if (sheetLift.probe === probe) sheetLift.probe = null;
     };
   }, [visible]);
 
@@ -290,7 +376,7 @@ export function BottomSheetModal({
     sheetStore.set(
       id,
       // No touches while sliding out, so taps land on the page underneath.
-      <View style={styles.overlay} pointerEvents={visible ? "box-none" : "none"} onLayout={(e) => onOverlayLayout(e.nativeEvent.layout.height)}>
+      <View ref={overlayRef} collapsable={false} style={styles.overlay} pointerEvents={visible ? "box-none" : "none"} onLayout={(e) => onOverlayLayout(e.nativeEvent.layout.height)}>
         {/* Backdrop dims in step with the sheet's position, so a drag or close
             fades it out instead of it vanishing in one frame at unmount. */}
         <Animated.View style={[StyleSheet.absoluteFill, bare ? styles.backdropBare : styles.backdrop, { opacity: backdropOpacity }]}>
@@ -299,6 +385,7 @@ export function BottomSheetModal({
         {(() => {
           const sheet = (
             <Animated.View
+              ref={sheetRef}
               onLayout={(e) => onSheetLayout(e.nativeEvent.layout.height)}
               renderToHardwareTextureAndroid={moving}
               shouldRasterizeIOS={moving}
@@ -311,9 +398,9 @@ export function BottomSheetModal({
                   maxHeight: keyboardHeight
                     ? Math.min((fullH.current * maxHeightPct) / 100 || Infinity, availH - lift - insets.top - 8)
                     : `${maxHeightPct}%`,
-                  marginBottom: lift,
-                  paddingBottom: bare ? (keyboardHeight ? KB_GAP : insets.bottom) : keyboardHeight ? 14 : 14 + Math.max(insets.bottom, 10),
-                  transform: [{ translateY }],
+                  ...(fixedHeight && !keyboardHeight ? { height: `${maxHeightPct}%` } : null),
+                  paddingBottom: bare ? (keyboardHeight ? KB_GAP : insets.bottom) : keyboardHeight ? (Platform.OS === "ios" ? 0 : 14) : 14 + Math.max(insets.bottom, 10),
+                  transform: [{ translateY }, { translateY: kbAnim }],
                 },
               ]}
             >
@@ -328,7 +415,7 @@ export function BottomSheetModal({
       </View>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, visible, moving, maxHeightPct, keyboardHeight, lift, availH, insets.bottom, insets.top, win.height, children, dragGesture, dragToClose, scrollCtx, bare]);
+  }, [mounted, visible, moving, maxHeightPct, keyboardHeight, lift, androidLift, availH, insets.bottom, insets.top, win.height, children, dragGesture, dragToClose, scrollCtx, bare, fixedHeight]);
 
   useEffect(() => () => sheetStore.remove(id), [id]);
 
@@ -339,7 +426,11 @@ export function BottomSheetModal({
 const OPEN_SPRING = { damping: 30, stiffness: 260, mass: 1, overshootClamping: true, restDisplacementThreshold: 0.5, restSpeedThreshold: 0.5 };
 const CLOSE_MS = 240;
 // Clear space kept between a sheet footer and the keyboard top (added to the footer's own 12px padding).
-const KB_GAP = 4;
+// iPhone sits a few px closer to the keyboard than Android.
+const KB_GAP = Platform.OS === "ios" ? 0 : 4;
+// Extra lift above the keyboard on Android (more on tablets).
+const KB_CLEARANCE = IS_TABLET ? 36 : 8;
+const KB_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 const CLOSE_EASE = Easing.bezier(0.4, 0, 0.9, 0.6);
 
 const styles = StyleSheet.create({
@@ -348,6 +439,10 @@ const styles = StyleSheet.create({
   backdropBare: { backgroundColor: "rgba(10,8,20,0.48)" },
   // prototype .modal-card.sheet-bottom
   sheetBare: {
+    // Wide screens: a centred sheet, not one stretched across the whole column.
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
     backgroundColor: colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -366,6 +461,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheet: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
     backgroundColor: colors.bg,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "698610941715",
+    "project_id": "ambika-customer-app",
+    "storage_bucket": "ambika-customer-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:698610941715:android:13476f14ff50b48433a4e6",
+        "android_client_info": {
+          "package_name": "com.cloudhouse.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHENohCZ04w-A4rI8n4qgOPOeipLCzSag"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,91 @@
+{
+  "expo": {
+    "name": "Ambika Customer",
+    "slug": "ambikacustomer",
+    "owner": "cloudhouse-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/ambika.png",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.cloudhouse.customer",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.cloudhouse.customer",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/ambika-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
+    },
+    "scheme": "cloudhousecustomer",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-medallion.png",
+          "imageWidth": 184,
+          "resizeMode": "contain",
+          "backgroundColor": "#1D1913"
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "style": "dark",
+          "backgroundColor": "transparent",
+          "translucent": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Ambika Customer to use Face unlock to sign you in."
+        }
+      ],
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#B8860B"
+        }
+      ]
+    ],
+    "androidStatusBar": {
+      "backgroundColor": "transparent",
+      "barStyle": "dark-content",
+      "translucent": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1fb4bd03-4939-4a9e-9142-c26294cdedbb"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "expo-status-bar": {
+        "style": "dark"
+      }
+    }
+  }
+}

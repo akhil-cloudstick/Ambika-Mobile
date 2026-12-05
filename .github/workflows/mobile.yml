@@ -44,11 +44,11 @@ on:
           - production
 
 env:
-  RELEASES_REPO: akhil-cloudstick/cloudhouse-finance-releases
+  RELEASES_REPO: akhil-cloudstick/ambika-releases
   APP_DIR: ${{ inputs.app == 'customer' && 'customer' || 'admin' }}
   # File names of the published builds; app-update.ts in each app downloads <APK_NAME>.apk from its <app>-latest release.
-  APK_NAME: ${{ inputs.app == 'customer' && 'cloudhouse-customer' || 'cloudhouse-finance' }}
-  APP_TITLE: ${{ inputs.app == 'customer' && 'CloudHouse Finance Customer' || 'CloudHouse Finance' }}
+  APK_NAME: ${{ inputs.app == 'customer' && 'ambika-customer' || 'ambika' }}
+  APP_TITLE: ${{ inputs.app == 'customer' && 'Ambika Customer' || 'Ambika' }}
 
 jobs:
   # The run's title can't read files, so the version goes in each job's name (seen as soon as the run opens).

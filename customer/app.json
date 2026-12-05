@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ambika Customer",
     "slug": "ambikacustomer",
-    "owner": "cloudhouse-team",
+    "owner": "cloudhouse-production",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/ambika.png",
@@ -13,13 +13,13 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.cloudhouse.customer",
+      "bundleIdentifier": "com.cloudhousefinance.ambika.customer",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.cloudhouse.customer",
+      "package": "com.cloudhousefinance.ambika.customer",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
@@ -75,9 +75,7 @@
       "translucent": true
     },
     "extra": {
-      "eas": {
-        "projectId": "1fb4bd03-4939-4a9e-9142-c26294cdedbb"
-      },
+      "eas": {},
       "router": {
         "asyncRoutes": {
           "web": true

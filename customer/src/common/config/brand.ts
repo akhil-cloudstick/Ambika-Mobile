@@ -1,15 +1,15 @@
 // Single source of every brand string; mirrors frontend/common/config/brand.ts so printed slips match on web and mobile.
 export const BRAND = {
   /** Display name for chrome and drawer footers. */
-  name: "CloudHouse Finance",
+  name: "Ambika Gold Finance",
   /** Compact form for tight spots — tab titles, headers, splash. */
-  shortName: "CloudHouse",
+  shortName: "Ambika",
   /** Full legal name — print headers, copyright, payment sheets. */
-  legalName: "CloudHouse Finance",
+  legalName: "Ambika Gold Finance",
   descriptor: "Gold Loans & Finance",
-  // Kerala Money Lenders registration. DEMO VALUES: replace with the real registration before printing for customers.
-  kmlReg: "KL/CHGF/2026/00184",
-  kmlRegLabel: "KML Reg. No: KL/CHGF/2026/00184",
+  // Gujarat money-lender registration: the same values as the Ambika app and the web BRAND.
+  kmlReg: "GMLVAL2627000029",
+  kmlRegLabel: "Reg. No: GMLVAL2627000029",
   phones: ["+91 9000012345", "+91 9000067890"],
 } as const;
 

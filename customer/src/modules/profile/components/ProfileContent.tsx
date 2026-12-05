@@ -20,7 +20,7 @@ import { useProfile } from "@/modules/profile/hooks/use-profile";
 import { useAuth } from "@/common/providers/AuthProvider";
 import { messageFrom } from "@/common/services/httpClient";
 import { colors, spacing } from "@/common/theme/tokens";
-import { getAppUpdate, openUpdateSheet, subscribeAppUpdate } from "@/common/utils/app-update";
+import { getAppUpdate, isStoreBuild, openUpdateSheet, subscribeAppUpdate } from "@/common/utils/app-update";
 
 type ProfileContentProps = { onLogout: () => void };
 
@@ -87,11 +87,14 @@ export function ProfileContent({ onLogout }: ProfileContentProps) {
           onToggleFingerprint={fingerprint.toggle}
           onLogout={onLogout}
         />
-        <GoldButton
-          title={update.status === "install" && update.latestVersion ? `Update to v${update.latestVersion}` : `App update (v${update.currentVersion})`}
-          variant="outline"
-          onPress={openUpdateSheet}
-        />
+        {/* App Store / Play builds update through the store: no App update button there. */}
+        {isStoreBuild ? null : (
+          <GoldButton
+            title={update.status === "install" && update.latestVersion ? `Update to v${update.latestVersion}` : `App update (v${update.currentVersion})`}
+            variant="outline"
+            onPress={openUpdateSheet}
+          />
+        )}
       </Page>
 
       <AadhaarWaitingSheet visible={aadhaarVerification.isPolling} onCancel={aadhaarVerification.cancel} />

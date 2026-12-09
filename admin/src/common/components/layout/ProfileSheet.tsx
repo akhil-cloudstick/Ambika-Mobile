@@ -62,8 +62,8 @@ export function ProfileSheet({ visible, onClose }: ProfileSheetProps) {
             />
           </View>
         ) : null}
-        {/* Close first and open the update sheet once this one has slid away, so the two never animate together. */}
-        {/* App Store / Play builds update through the store: no App update row there. */}
+        {/* App Store / Play builds update through the store: no App update row there.
+            Close first and open the update sheet once this one has slid away, so the two never animate together. */}
         {isStoreBuild ? null : (
           <SheetListItem
             icon="download"

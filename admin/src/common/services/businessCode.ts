@@ -45,17 +45,17 @@ const CONFIGURED_BUSINESS_CODE = normalizeBusinessCode(
   process.env.EXPO_PUBLIC_DEFAULT_BUSINESS_CODE || process.env.EXPO_PUBLIC_BUSINESS_CODE || ""
 );
 
-/* The business this device signs in to: the code stored by the connect
- * screen (app/(auth)/connect.tsx — QR from the web dashboard's
- * ConnectMobileModal, or a typed code), else the build's configured Ambika
- * code. With a configured code the app goes straight to the login page and
- * the connect screen is never needed; "Exit business" clears only the stored
- * code, so the device falls back to Ambika rather than to the scanner. The
- * connect screen appears only on a build with no code configured. */
+/* The business this device signs in to. A build with a configured code
+ * (Ambika: one business, its own app) always uses it, so the app opens
+ * straight on the login page, the connect screen (QR / PIN) never shows, and
+ * nothing stored on the phone can switch it to another business. A build
+ * with no configured code uses the code stored by the connect screen
+ * (app/(auth)/connect.tsx — QR from the web dashboard's ConnectMobileModal,
+ * or a typed code), or "" to show that screen. */
 export async function getBusinessCode(): Promise<string> {
+  if (isValidBusinessCode(CONFIGURED_BUSINESS_CODE)) return CONFIGURED_BUSINESS_CODE;
   const stored = await SecureStore.getItemAsync(BUSINESS_CODE_KEY);
-  if (stored && isValidBusinessCode(stored)) return stored;
-  return isValidBusinessCode(CONFIGURED_BUSINESS_CODE) ? CONFIGURED_BUSINESS_CODE : "";
+  return stored && isValidBusinessCode(stored) ? stored : "";
 }
 
 /* The connect code: a 6-character code the web dashboard's "Connect mobile

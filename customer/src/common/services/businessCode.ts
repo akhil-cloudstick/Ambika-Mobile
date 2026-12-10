@@ -20,15 +20,18 @@ export async function saveBusinessCode(code: string): Promise<void> {
   await SecureStore.setItemAsync(BUSINESS_CODE_KEY, normalized);
 }
 
-// Build-time lender (EXPO_PUBLIC_DEFAULT_BUSINESS_CODE), used only until a sign-in remembers one.
+// Build-time lender (EXPO_PUBLIC_DEFAULT_BUSINESS_CODE). A build that has one (Ambika: one business,
+// its own app) always uses it; otherwise the code a sign-in remembered.
 function defaultBusinessCode(): string {
   const code = normalizeBusinessCode(process.env.EXPO_PUBLIC_DEFAULT_BUSINESS_CODE ?? "");
   return isValidBusinessCode(code) ? code : "";
 }
 
 export async function getBusinessCode(): Promise<string> {
+  const configured = defaultBusinessCode();
+  if (configured) return configured;
   const stored = await SecureStore.getItemAsync(BUSINESS_CODE_KEY);
-  return stored && isValidBusinessCode(stored) ? stored : defaultBusinessCode();
+  return stored && isValidBusinessCode(stored) ? stored : "";
 }
 
 export async function clearBusinessCode(): Promise<void> {

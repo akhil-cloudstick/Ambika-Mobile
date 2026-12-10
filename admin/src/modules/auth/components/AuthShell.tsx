@@ -140,7 +140,7 @@ export function AuthShell({ eyebrow, title, subtitle, onBack, compact, children 
             {keyboardOpen ? null : (
               <Animated.View style={anim.heading}>
                 <View style={styles.chip}>
-                  <ThemedText variant="small" color="#ffffff" style={styles.chipText}>
+                  <ThemedText variant="small" color={colors.brandLight} style={styles.chipText}>
                     {eyebrow.toUpperCase()}
                   </ThemedText>
                 </View>
@@ -174,7 +174,8 @@ export function AuthShell({ eyebrow, title, subtitle, onBack, compact, children 
 }
 type BrandPanelProps = { colors: Colors };
 
-// Brand gradient cut on a diagonal, with rings and a stripe for texture.
+// The header's charcoal (HeroBackground) cut on a diagonal, with gold rings and a stripe for texture — the
+// same look before and after sign-in, matching the web app's dark sidebar and gold accents.
 function BrandPanel({ colors }: BrandPanelProps) {
   return (
     <View
@@ -193,9 +194,9 @@ function BrandPanel({ colors }: BrandPanelProps) {
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="authPanel" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.brandDeep} />
-            <Stop offset="0.55" stopColor={colors.brand} />
-            <Stop offset="1" stopColor={colors.brandMid} />
+            <Stop offset="0" stopColor={colors.nav2} />
+            <Stop offset="0.6" stopColor={colors.nav} />
+            <Stop offset="1" stopColor={colors.brandDeep} />
           </LinearGradient>
         </Defs>
         <Path d="M0 0 H100 V80 L0 100 Z" fill="url(#authPanel)" />

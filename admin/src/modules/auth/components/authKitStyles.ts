@@ -8,8 +8,8 @@ export const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
 
   decor: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden" },
-  ring: { position: "absolute", borderRadius: 999, borderWidth: 2, borderColor: "rgba(255,255,255,0.16)" },
-  ringFill: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)" },
+  ring: { position: "absolute", borderRadius: 999, borderWidth: 2, borderColor: "rgba(212,175,55,0.22)" },
+  ringFill: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(212,175,55,0.14)" },
   stripe: {
     position: "absolute",
     left: -50,
@@ -17,7 +17,7 @@ export const styles = StyleSheet.create({
     width: 260,
     height: 14,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(212,175,55,0.14)",
     transform: [{ rotate: "-12deg" }],
   },
 
@@ -55,7 +55,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(212,175,55,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(212,175,55,0.45)",
     marginBottom: 10,
   },
   chipText: { fontWeight: "700", letterSpacing: 1.4 },

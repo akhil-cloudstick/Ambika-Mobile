@@ -1,7 +1,6 @@
-import * as Application from 'expo-application';
+import { requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
-import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
 
 // New-version check, the same as CloudHouse ERP's (without over-the-air updates: every change ships as a new build).
@@ -42,11 +41,16 @@ const APK_MIME = 'application/vnd.android.package-archive';
 // Android: let the package installer read the downloaded APK.
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
 
+// Read only if this app has them: Expo Go has neither native module, and importing expo-application /
+// expo-intent-launcher there throws at startup ("Cannot find native module"), so the whole app failed to open.
+const Application = requireOptionalNativeModule<{ applicationId?: string | null; nativeApplicationVersion?: string | null }>('ExpoApplication');
+const IntentLauncher = requireOptionalNativeModule<{ startActivity(action: string, params: object): Promise<unknown> }>('ExpoIntentLauncher');
+
 // --- Helpers ---
 // App Store / Play builds (eas.json production, STORE_BUILD=true): the store delivers new versions, so the app never
 // checks, downloads an APK or opens TestFlight itself, and the App update entry is hidden.
 export const isStoreBuild = Constants.expoConfig?.extra?.storeBuild === true;
-const isDevApp = !!Application.applicationId?.endsWith(DEV_APP_ID_SUFFIX);
+const isDevApp = !!Application?.applicationId?.endsWith(DEV_APP_ID_SUFFIX);
 const latestUrl = isDevApp ? `${RELEASES_URL}/${APP_KEY}-dev/latest-dev.json` : `${RELEASES_URL}/${APP_KEY}-latest/latest.json`;
 
 // 1.0.10 > 1.0.9 > 1.0: compared part by part as numbers; missing parts count as 0.
@@ -62,7 +66,7 @@ function compareVersions(a: string, b: string): number {
 
 // The installed build's expo.version (app.json), the number each release raises.
 function installedVersion(): string {
-  return Application.nativeApplicationVersion ?? '0';
+  return Application?.nativeApplicationVersion || Constants.expoConfig?.version || '0';
 }
 
 // The newest published build, or null when it can't be read. The query string skips any cached copy.
@@ -166,7 +170,8 @@ export async function installNewBuild(): Promise<void> {
 export async function installApk(): Promise<void> {
   if (!apkFile) return;
   try {
-    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', { data: apkFile.contentUri, flags: FLAG_GRANT_READ_URI_PERMISSION, type: APK_MIME });
+    if (!IntentLauncher) throw new Error('IntentLauncher unavailable');
+    await IntentLauncher.startActivity('android.intent.action.VIEW', { data: apkFile.contentUri, flags: FLAG_GRANT_READ_URI_PERMISSION, type: APK_MIME });
   } catch {
     set({ status: 'error', error: 'download', isSheetOpen: true });
   }

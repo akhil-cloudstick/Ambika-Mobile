@@ -83,7 +83,7 @@
       "expo-status-bar": {
         "style": "dark"
       },
-      "eas": {}
+      "eas": { "projectId": "cd417b49-0939-43c1-964e-622ada7a11db" }
     },
     "owner": "cloudhouse-production"
   }

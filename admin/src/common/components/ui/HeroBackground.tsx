@@ -8,11 +8,13 @@ import { C } from "./base";
 // ---------------------------------------------------------------------------
 
 let heroGradId = 0;
-/** The Dashboard hero's gradient — linear-gradient(135deg, nav 0%, nav2
- * 55%, brand 100%) — used behind every page header (and the status bar
+/** The header colour — the web app's charcoal sidebar (nav2 → nav) with a soft deep-gold warmth in the far
+ * corner, the same as the login panel (AuthShell) — used behind every page header (and the status bar
  * area above it) so the whole app wears the same colour on top. */
 // Memoised: it takes no props, and every header re-render (each page re-publishes its header on
 // every render) would otherwise re-render the whole SVG tree for nothing.
+export const HERO_GRADIENT = `linear-gradient(150deg, ${C.nav2} 0%, ${C.nav} 60%, ${C.brandDeep}73 100%)`;
+
 export const HeroBackground = React.memo(function HeroBackground() {
   const id = React.useMemo(() => `heroGrad${++heroGradId}`, []);
   // Web only: the SVG gradient sized in pixels from the layout.
@@ -24,7 +26,7 @@ export const HeroBackground = React.memo(function HeroBackground() {
     return (
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(135deg, ${C.nav} 0%, ${C.nav2} 55%, ${C.brand} 100%)` }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: C.nav, backgroundImage: HERO_GRADIENT }]}
       />
     );
   }
@@ -42,11 +44,12 @@ export const HeroBackground = React.memo(function HeroBackground() {
       <Svg width={size ? size.w : "100%"} height={size ? size.h : "100%"}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={C.nav} />
-            <Stop offset="0.55" stopColor={C.nav2} />
-            <Stop offset="1" stopColor={C.brand} />
+            <Stop offset="0" stopColor={C.nav2} />
+            <Stop offset="0.6" stopColor={C.nav} />
+            <Stop offset="1" stopColor={C.brandDeep} stopOpacity={0.45} />
           </LinearGradient>
         </Defs>
+        <Rect x="0" y="0" width={size ? size.w : "100%"} height={size ? size.h : "100%"} fill={C.nav} />
         <Rect x="0" y="0" width={size ? size.w : "100%"} height={size ? size.h : "100%"} fill={`url(#${id})`} />
       </Svg>
     </View>

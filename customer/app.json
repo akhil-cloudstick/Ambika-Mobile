@@ -75,7 +75,7 @@
       "translucent": true
     },
     "extra": {
-      "eas": {},
+      "eas": { "projectId": "c589e874-b907-48d5-ac62-b1ff826cf57a" },
       "router": {
         "asyncRoutes": {
           "web": true

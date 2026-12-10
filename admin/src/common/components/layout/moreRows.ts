@@ -8,14 +8,6 @@ export type MoreRow = { key: string; route?: string; title: string; sub: string;
 // Order: the loan-side modules first, then custody, staff and the ledger (as asked), then the
 // rest in the web sidebar's order (frontend/common/components/layout/Sidebar.tsx).
 const MORE_ROWS: MoreRow[] = [
-  { key: "auctions", route: "auctions", title: "Auctions", sub: "Active cases & auction history", icon: "gavel" },
-  { key: "packets", route: "packets", title: "Packets & Lockers", sub: "Ornament custody tracking", icon: "doc" },
-  { key: "banks", route: "banks", title: "Bank Pledges", sub: "Loans pledged to a bank", icon: "card" },
-  { key: "bank-management", route: "bank-management", title: "Bank Management", sub: "Banks & net balance", icon: "coin" },
-  { key: "requests", route: "requests", title: "Releases", sub: "Loan extensions & gold release", icon: "edit" },
-  { key: "cash", route: "cash", title: "Ledger", sub: "Movements, expenses & gold sales", icon: "coin" },
-  { key: "reminders", route: "reminders", title: "Reminders", sub: "Follow-ups & promise-to-pay", icon: "calendar" },
-  { key: "reports", route: "reports", title: "Reports", sub: "Branch reports & summaries", icon: "note" },
   { key: "loan-risk", route: "loan-risk", title: "Loan Risk", sub: "Risk assessment across active loans", icon: "chart" },
   { key: "gold-rates", route: "gold-rates", title: "Gold Rates", sub: "Today's rate & rate history", icon: "coin" },
   { key: "requests", route: "requests", title: "Extension & Release", sub: "Loan extensions & gold release", icon: "edit" },

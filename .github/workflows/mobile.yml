@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: 'admin = CloudHouse Finance (admin/), customer = CloudHouse Finance Customer (customer/)'
+        description: 'admin = Ambika staff app (admin/), customer = Ambika Customer (customer/)'
         required: true
         default: 'admin'
         type: choice

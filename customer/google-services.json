@@ -1,26 +1,79 @@
 {
   "project_info": {
-    "project_number": "698610941715",
-    "project_id": "ambika-customer-app",
-    "storage_bucket": "ambika-customer-app.firebasestorage.app"
+    "project_number": "806279266771",
+    "project_id": "mobile-app-build-513904",
+    "storage_bucket": "mobile-app-build-513904.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:698610941715:android:13476f14ff50b48433a4e6",
+        "mobilesdk_app_id": "1:806279266771:android:391414ae185ba7769def26",
         "android_client_info": {
-          "package_name": "com.cloudhouse.customer"
+          "package_name": "com.cloudhousefinance.ambika.customer"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "806279266771-evh7fvql6epl1bkjfih8mupev1f18cg4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCHENohCZ04w-A4rI8n4qgOPOeipLCzSag"
+          "current_key": "AIzaSyCwD51-Nkvg47m7mbHAxH5gkiQo48WgSt4"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "806279266771-evh7fvql6epl1bkjfih8mupev1f18cg4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "806279266771-modebj2b4vhkbj51plb2hs5needfeovm.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "io.herethere.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:806279266771:android:4f297bcdd5cd2cf39def26",
+        "android_client_info": {
+          "package_name": "io.herethere.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "806279266771-evh7fvql6epl1bkjfih8mupev1f18cg4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwD51-Nkvg47m7mbHAxH5gkiQo48WgSt4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "806279266771-evh7fvql6epl1bkjfih8mupev1f18cg4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "806279266771-modebj2b4vhkbj51plb2hs5needfeovm.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "io.herethere.app"
+              }
+            }
+          ]
         }
       }
     }

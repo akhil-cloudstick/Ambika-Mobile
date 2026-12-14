@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, NativeModules, Pressable, TextInput } from "react-native";
+import { View, StyleSheet, Pressable, TextInput } from "react-native";
 
 import { useQueryClient } from "@tanstack/react-query";
-import RazorpayCheckout from "react-native-razorpay";
 
 import { BottomSheetModal } from "@/common/components/ui/BottomSheetModal";
 import { GoldButton } from "@/common/components/ui/GoldButton";
@@ -24,8 +23,6 @@ import { RazorpayWebCheckout, type RazorpayWebCheckoutOptions } from "./Razorpay
 
 // --- Constants ---
 
-// The native module exists only in a dev-client/EAS build; Expo Go falls back to the WebView checkout.
-const RAZORPAY_NATIVE_AVAILABLE = !!NativeModules.RNRazorpayCheckout;
 const PAYMENT_UNCONFIRMED = "We couldn't confirm your payment yet. If money was debited it will show on your loan shortly — please don't pay again.";
 const EPSILON = 0.01;
 
@@ -189,21 +186,10 @@ export function PaySheet({ visible, onClose, loan, onPaid, initialAmount, mode: 
       const type = mode;
       const order = await paymentsApi.createOrder(loan.id, { amount: parsedAmount, type });
 
-      if (!RAZORPAY_NATIVE_AVAILABLE) {
-        // The WebView checkout takes over and calls back via handleWebCheckout*().
-        setPendingPayment({ orderId: order.orderId, amount: parsedAmount, type });
-        setWebCheckoutOptions({
-          key: order.keyId,
-          order_id: order.orderId,
-          amount: order.amount,
-          currency: order.currency,
-          name: BRAND.legalName,
-          description: `Loan ${loan.loanNumber}`,
-        });
-        return;
-      }
-
-      const result = await RazorpayCheckout.open({
+      // Razorpay's hosted checkout in a WebView, on every phone (the native react-native-razorpay SDK doesn't build
+      // on this React Native version); it calls back via handleWebCheckout*().
+      setPendingPayment({ orderId: order.orderId, amount: parsedAmount, type });
+      setWebCheckoutOptions({
         key: order.keyId,
         order_id: order.orderId,
         amount: order.amount,
@@ -211,7 +197,6 @@ export function PaySheet({ visible, onClose, loan, onPaid, initialAmount, mode: 
         name: BRAND.legalName,
         description: `Loan ${loan.loanNumber}`,
       });
-      await verifyAndFinish(order.orderId, result.razorpay_payment_id, result.razorpay_signature, parsedAmount, type);
     } catch (err) {
       // A cancelled/failed Razorpay checkout rejects with { code, description }, not an ApiError; never show it raw.
       setMessage({ text: err instanceof ApiError ? messageFrom(err) : razorpayFailureMessage(err), error: true });
